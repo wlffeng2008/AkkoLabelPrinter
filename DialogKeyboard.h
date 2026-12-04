@@ -36,6 +36,7 @@ private:
     bool m_bAltPressed = false;
 
     bool updating = false;
+    int  m_curFile = -1;
 
     QFont m_font;
     CustomScene *m_sence=nullptr;
@@ -48,6 +49,8 @@ private:
     SideValueDelegate *pDele3;
     SideValueDelegate *pDele4;
     SideValueDelegate *pDele5;
+    SideValueDelegate *pDele6;
+    SideValueDelegate *pDele7;
     void UpdateRow(QGraphicsItem *item);
     void MoveGroup(int type,int step=0);
 };

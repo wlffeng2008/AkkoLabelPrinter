@@ -10,6 +10,18 @@
     <height>800</height>
    </rect>
   </property>
+  <property name="minimumSize">
+   <size>
+    <width>1140</width>
+    <height>0</height>
+   </size>
+  </property>
+  <property name="maximumSize">
+   <size>
+    <width>1158</width>
+    <height>16777215</height>
+   </size>
+  </property>
   <property name="windowTitle">
    <string>键盘布局编辑</string>
   </property>
@@ -46,14 +58,14 @@
     </widget>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="HY2" stretch="1,1">
+    <layout class="QHBoxLayout" name="HY2" stretch="1,2">
      <property name="sizeConstraint">
       <enum>QLayout::SetDefaultConstraint</enum>
      </property>
      <item>
       <widget class="QTableView" name="tableView">
        <property name="selectionMode">
-        <enum>QAbstractItemView::SingleSelection</enum>
+        <enum>QAbstractItemView::MultiSelection</enum>
        </property>
        <property name="selectionBehavior">
         <enum>QAbstractItemView::SelectRows</enum>
@@ -65,12 +77,12 @@
        <property name="minimumSize">
         <size>
          <width>600</width>
-         <height>422</height>
+         <height>0</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>500</width>
+         <width>400</width>
          <height>16777215</height>
         </size>
        </property>
@@ -111,7 +123,7 @@
          </widget>
         </item>
         <item>
-         <layout class="QHBoxLayout" name="horizontalLayout">
+         <layout class="QHBoxLayout" name="horizontalLayout" stretch="1,0,0,0,0,0">
           <item>
            <widget class="QLineEdit" name="lineEditJsonFile">
             <property name="text">
@@ -129,7 +141,28 @@
           <item>
            <widget class="QPushButton" name="pushButtonLoad">
             <property name="text">
-             <string>Load</string>
+             <string>Load...</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="pushButtonCopy">
+            <property name="text">
+             <string>Copy Layout</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="pushButtonCopyKey">
+            <property name="text">
+             <string>Copy Key</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="pushButtonPasteKey">
+            <property name="text">
+             <string>Paste Key</string>
             </property>
            </widget>
           </item>
@@ -169,15 +202,28 @@
            </widget>
           </item>
           <item>
-           <widget class="QLineEdit" name="lineEditKeytHid">
-            <property name="maximumSize">
-             <size>
-              <width>135</width>
-              <height>16777215</height>
-             </size>
+           <widget class="QSpinBox" name="spinBoxHGap">
+            <property name="prefix">
+             <string>HGap:</string>
             </property>
-            <property name="placeholderText">
-             <string>Hid</string>
+            <property name="maximum">
+             <number>4000</number>
+            </property>
+            <property name="value">
+             <number>10</number>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QSpinBox" name="spinBoxVGap">
+            <property name="prefix">
+             <string>VGap:</string>
+            </property>
+            <property name="maximum">
+             <number>4000</number>
+            </property>
+            <property name="value">
+             <number>10</number>
             </property>
            </widget>
           </item>
@@ -206,6 +252,26 @@
            </widget>
           </item>
           <item>
+           <widget class="QSpinBox" name="spinBoxRX">
+            <property name="prefix">
+             <string>rx:</string>
+            </property>
+            <property name="maximum">
+             <number>4000</number>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QSpinBox" name="spinBoxRY">
+            <property name="prefix">
+             <string>ry:</string>
+            </property>
+            <property name="maximum">
+             <number>4000</number>
+            </property>
+           </widget>
+          </item>
+          <item>
            <widget class="QSpinBox" name="spinBoxW">
             <property name="prefix">
              <string>W:</string>
@@ -226,37 +292,15 @@
            </widget>
           </item>
           <item>
-           <spacer name="horizontalSpacer">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeType">
-             <enum>QSizePolicy::Fixed</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>40</width>
-              <height>20</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item>
            <widget class="QSpinBox" name="spinBoxStep">
-            <property name="minimumSize">
-             <size>
-              <width>0</width>
-              <height>28</height>
-             </size>
-            </property>
             <property name="prefix">
              <string>Step:</string>
             </property>
             <property name="minimum">
-             <number>1</number>
+             <number>-20</number>
             </property>
             <property name="maximum">
-             <number>100</number>
+             <number>20</number>
             </property>
             <property name="value">
              <number>1</number>
@@ -267,19 +311,19 @@
            <widget class="QPushButton" name="pushButtonU">
             <property name="minimumSize">
              <size>
-              <width>32</width>
-              <height>32</height>
+              <width>24</width>
+              <height>24</height>
              </size>
             </property>
             <property name="maximumSize">
              <size>
-              <width>32</width>
-              <height>32</height>
+              <width>24</width>
+              <height>24</height>
              </size>
             </property>
             <property name="font">
              <font>
-              <pointsize>20</pointsize>
+              <pointsize>16</pointsize>
               <bold>true</bold>
              </font>
             </property>
@@ -298,19 +342,19 @@
            <widget class="QPushButton" name="pushButtonD">
             <property name="minimumSize">
              <size>
-              <width>32</width>
-              <height>32</height>
+              <width>24</width>
+              <height>24</height>
              </size>
             </property>
             <property name="maximumSize">
              <size>
-              <width>32</width>
-              <height>32</height>
+              <width>24</width>
+              <height>24</height>
              </size>
             </property>
             <property name="font">
              <font>
-              <pointsize>20</pointsize>
+              <pointsize>16</pointsize>
               <bold>true</bold>
              </font>
             </property>
@@ -329,19 +373,19 @@
            <widget class="QPushButton" name="pushButtonL">
             <property name="minimumSize">
              <size>
-              <width>32</width>
-              <height>32</height>
+              <width>24</width>
+              <height>24</height>
              </size>
             </property>
             <property name="maximumSize">
              <size>
-              <width>32</width>
-              <height>32</height>
+              <width>24</width>
+              <height>24</height>
              </size>
             </property>
             <property name="font">
              <font>
-              <pointsize>20</pointsize>
+              <pointsize>16</pointsize>
               <bold>true</bold>
              </font>
             </property>
@@ -360,19 +404,19 @@
            <widget class="QPushButton" name="pushButtonR">
             <property name="minimumSize">
              <size>
-              <width>32</width>
-              <height>32</height>
+              <width>24</width>
+              <height>24</height>
              </size>
             </property>
             <property name="maximumSize">
              <size>
-              <width>32</width>
-              <height>32</height>
+              <width>24</width>
+              <height>24</height>
              </size>
             </property>
             <property name="font">
              <font>
-              <pointsize>20</pointsize>
+              <pointsize>16</pointsize>
               <bold>true</bold>
              </font>
             </property>
@@ -381,6 +425,66 @@
             </property>
             <property name="text">
              <string>→</string>
+            </property>
+            <property name="autoRepeat">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="pushButtonW">
+            <property name="minimumSize">
+             <size>
+              <width>24</width>
+              <height>24</height>
+             </size>
+            </property>
+            <property name="maximumSize">
+             <size>
+              <width>24</width>
+              <height>24</height>
+             </size>
+            </property>
+            <property name="font">
+             <font>
+              <bold>false</bold>
+             </font>
+            </property>
+            <property name="cursor">
+             <cursorShape>PointingHandCursor</cursorShape>
+            </property>
+            <property name="text">
+             <string>W+</string>
+            </property>
+            <property name="autoRepeat">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="pushButtonH">
+            <property name="minimumSize">
+             <size>
+              <width>24</width>
+              <height>24</height>
+             </size>
+            </property>
+            <property name="maximumSize">
+             <size>
+              <width>24</width>
+              <height>24</height>
+             </size>
+            </property>
+            <property name="font">
+             <font>
+              <bold>false</bold>
+             </font>
+            </property>
+            <property name="cursor">
+             <cursorShape>PointingHandCursor</cursorShape>
+            </property>
+            <property name="text">
+             <string>H+</string>
             </property>
             <property name="autoRepeat">
              <bool>true</bool>

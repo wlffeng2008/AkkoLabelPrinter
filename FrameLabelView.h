@@ -8,6 +8,7 @@
 
 #include <QFrame>
 #include <QDebug>
+#include <QMimeData>
 
 #include <QMainWindow>
 #include <QGraphicsView>
@@ -22,6 +23,8 @@
 #include <QPrintDialog>
 #include <QPrintPreviewDialog>
 #include <QTimer>
+#include <QClipboard>
+#include <QGuiApplication>
 
 class CustomScene : public QGraphicsScene
 {
@@ -93,6 +96,7 @@ public:
 
     void removeItem(QGraphicsItem *item)
     {
+        doOperation();
         emit itemRemoved(item);
         QGraphicsScene::removeItem(item);
     }
@@ -150,6 +154,7 @@ public:
 
     bool Remove(const QString&strName)
     {
+        doOperation();
         CustomTextItem *textItem = getTextItem(strName);
         if(textItem)
         {
@@ -168,6 +173,7 @@ public:
 
     bool SetItemPos(const QString&strName,int x,int y)
     {
+        doOperation();
         CustomTextItem *textItem = getTextItem(strName);
         if(textItem)
         {
@@ -192,6 +198,7 @@ public:
 
     bool SetItemSize(const QString&strName,int w,int h)
     {
+        doOperation();
         CustomTextItem *textItem = getTextItem(strName);
         if(textItem)
         {
@@ -212,6 +219,7 @@ public:
 
     bool SetItemScale(const QString&strName,float scale)
     {
+        doOperation();
         CustomTextItem *textItem = getTextItem(strName);
         if(textItem)
         {
@@ -231,6 +239,7 @@ public:
 
     void DeleteItem()
     {
+        doOperation();
         QList<QGraphicsItem*>items = selectedItems();
         foreach(auto item,items)
             removeItem(item);
@@ -246,6 +255,7 @@ public:
 
     void MoveItem(int step,int dire=0)
     {
+        doOperation();
         QList<QGraphicsItem*>items = selectedItems();
         foreach(auto item,items)
         {
@@ -259,8 +269,25 @@ public:
         }
     }
 
+    void setScale(qreal scale)
+    {
+        doOperation();
+        QList<QGraphicsItem*>items = this->items();
+        foreach(auto item,items)
+        {
+            auto iSet = dynamic_cast<QGraphicsKeyItem*>(item);
+            if(!iSet) continue;
+
+            iSet->setX(iSet->x() * scale);
+            iSet->setY(iSet->y() * scale);
+            iSet->setW(iSet->w() * scale);
+            iSet->setH(iSet->h() * scale);
+        }
+    }
+
     void SetValue(int value,int type)
     {
+        doOperation();
         QList<QGraphicsItem*>items = selectedItems();
         foreach(auto itemKey,items)
         {
@@ -272,6 +299,8 @@ public:
             case 1: item->setY(value); break;
             case 2: item->setW(value); break;
             case 3: item->setH(value); break;
+            case 4: item->setRX(value); break;
+            case 5: item->setRY(value); break;
             }
         }
     }
@@ -291,6 +320,7 @@ public:
     {
         if(m_pLastItem)
         {
+            doOperation();
             auto item = dynamic_cast<QGraphicsKeyItem*>(m_pLastItem);
             if(item)
             {
@@ -306,6 +336,7 @@ public:
     {
         if(m_pLastItem)
         {
+            doOperation();
             auto item = dynamic_cast<QGraphicsKeyItem*>(m_pLastItem);
             if(item)
             {
@@ -320,6 +351,79 @@ public:
 
     QString m_strJsonFile;
 
+
+    int m_optPos = -1;
+    QStringList m_optMem;
+
+    void doOperation(){
+        m_optMem.push_back(this->toJson());
+        m_optPos = m_optMem.count();
+        qDebug() << "doOperation:" << m_optPos;
+    }
+
+    void undoOperation(){
+        m_optPos--;
+        if(m_optPos < 0) return;
+        qDebug() << "undoOperation:" << m_optPos;
+
+        this->fromJson(m_optMem.at(m_optPos).toUtf8());
+    }
+
+    void redoOperation(){
+        m_optPos++;
+        if(m_optPos < 0) return;
+        if(m_optPos >= m_optMem.count())
+            return;
+        qDebug() << "redoOperation:" << m_optPos;
+        this->fromJson(m_optMem.at(m_optPos).toUtf8());
+    }
+
+    QByteArray toJson()
+    {
+        QJsonArray jItems;
+        for (auto item : items())
+        {
+            if (auto Item = dynamic_cast<QGraphicsKeyItem*>(item))
+            {
+                jItems.push_back(Item->toJsonObject());
+            }
+        }
+
+        QJsonObject jVer;
+        jVer["validflag"]="Akko88647749";
+        jVer["keycount"]=jItems.count();
+        jVer["volroundbtn"]=m_bVolRoundButton;
+        jVer["keyW"]=m_nKeyW;
+        jVer["keyH"]=m_nKeyH;
+        jVer["datetime"]=QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss");
+
+        QJsonObject jRoot;
+        jRoot["version"] = jVer;
+        jRoot["items"] = jItems;
+        QJsonDocument jDoc(jRoot);
+        return jDoc.toJson();
+    }
+
+    bool fromJson(const QByteArray&data)
+    {
+        QJsonArray jItems;
+        QJsonObject jVer;
+        if(getJsonInfo(data,jItems,jVer))
+        {
+            this->clear();
+            m_bVolRoundButton = jVer["volroundbtn"].toBool();
+            for(const QJsonValue &jValue : std::as_const(jItems))
+            {
+                QGraphicsKeyItem *itemKey = new QGraphicsKeyItem();
+                itemKey->fromJsonObject(jValue.toObject());
+                addItem(itemKey);
+            }
+
+            emit scenceReset();
+        }
+        return true;
+    }
+
     void SaveToJson(const QString&strJsonFile="")
     {
         QString strFile = strJsonFile;
@@ -328,61 +432,44 @@ public:
 
         if(strFile.isEmpty()) return;
 
-        //qDebug() << "SaveToJson" << strFile;
         QFile file(strFile);
         if(file.open( QIODevice::WriteOnly ))
         {
-            QJsonArray jItems;
-            for (auto item : items())
-            {
-                if (auto Item = dynamic_cast<QGraphicsKeyItem*>(item))
-                {
-                    jItems.push_back(Item->toJsonObject());
-                }
-            }
-
-            QJsonObject jVer;
-            jVer["validflag"]="Akko88647749";
-            jVer["keycount"]=jItems.count();
-            jVer["volroundbtn"]=m_bVolRoundButton;
-            jVer["keyW"]=m_nKeyW;
-            jVer["keyH"]=m_nKeyH;
-            jVer["datetime"]=QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss");
-
-            QJsonObject jRoot;
-            jRoot["version"] = jVer;
-            jRoot["items"] = jItems;
-            QJsonDocument jDoc(jRoot);
-            file.write(jDoc.toJson());
+            file.write(this->toJson());
             file.close();
             m_strJsonFile = strFile;
         }
+
+        doOperation();
     }
 
-    static bool getJsonInfo(const QString&strJsoFile,QJsonArray &jItems,QJsonObject&jVer)
+    static bool getJsonInfo(const QString&strJson,QJsonArray &jItems,QJsonObject&jVer)
     {
-        QFile file(strJsoFile);
+        QByteArray data = strJson.toUtf8();
+
+        QFile file(strJson);
         if (file.open(QIODevice::ReadOnly))
         {
-            QByteArray data = file.readAll();
+            data = file.readAll();
             file.close();
+        }
 
-            QJsonDocument jDoc(QJsonDocument::fromJson(data));
-            if(jDoc.isObject())
+        QJsonDocument jDoc(QJsonDocument::fromJson(data));
+        if(jDoc.isObject())
+        {
+            QJsonObject jRoot = jDoc.object();
+            if(!jRoot["version"].isNull())
             {
-                QJsonObject jRoot = jDoc.object();
-                if(!jRoot["version"].isNull())
-                {
-                    jVer   = jRoot["version"].toObject();
-                    jItems = jRoot["items"].toArray();
-                    return true;
-                }
+                jVer   = jRoot["version"].toObject();
+                jItems = jRoot["items"].toArray();
+                return true;
             }
         }
+
         return false;
     }
 
-    void LoadFromJson(const QString&strJsoFile="")
+    void LoadFromJson(const QString&strJsoFile="",int index=0)
     {
         SaveToJson();
 
@@ -391,80 +478,208 @@ public:
             if(strFile.isEmpty())
                 strFile = m_strJsonFile;
             if(strFile.isEmpty()) return;
-
-            //qDebug() << "LoadFromJson" << strFile;
-            QJsonArray jItems;
-            QJsonObject jVer;
-            if(getJsonInfo(strFile,jItems,jVer))
+            m_strJsonFile = strFile;
+            if(this->fromJson(strFile.toUtf8()))
             {
-                this->clear();
-                m_bVolRoundButton = jVer["volroundbtn"].toBool();
-                for(const QJsonValue &jValue : std::as_const(jItems))
-                {
-                    QGraphicsKeyItem *itemKey = new QGraphicsKeyItem();
-                    itemKey->SetJsonObject(jValue.toObject());
-                    addItem(itemKey);
-                }
-
-                m_strJsonFile = strFile;
-                emit scenceReset();
+                m_optMem.clear();
+                m_optPos = -1;
+                doOperation();
+                emit loadedFile(m_strJsonFile,index);
             }
         });
+    }
+
+    void CopyJson()
+    {
+        QFile file(m_strJsonFile);
+        if (file.open(QIODevice::ReadOnly))
+        {
+            QString data = file.readAll();
+            file.close();
+
+            data.replace("\\\\n","  ");
+            data.replace("\\\"","\\\\\"");
+            data.replace("\\\"","\\\\\"");
+            data.replace("~ `","~");
+            QString strOut = QString("let layoutJson=`\n%1\n`;").arg(data);
+            QClipboard *Clip = QGuiApplication::clipboard();
+            Clip->setText(strOut);
+        }
+    }
+
+    void CopyKey()
+    {
+        QList<QGraphicsItem*>items = selectedItems();
+        int count = items.count();
+        if(count <= 0) return;
+        QJsonArray jKeys;
+        foreach(auto itemKey,items)
+        {
+            auto Item = dynamic_cast<QGraphicsKeyItem*>(itemKey);
+            jKeys.push_back(Item->toJsonObject());
+        }
+
+        QJsonObject jOut;
+        jOut["AKKOKEYS"] = jKeys;
+        QJsonDocument jDoc(jOut);
+
+        QString strOut = jDoc.toJson();
+        QClipboard *Clip = QGuiApplication::clipboard();
+        Clip->setText(strOut);
+        //qDebug().noquote() << "COPY:" << strOut;
+    }
+
+    void PasteKey()
+    {
+        QClipboard *Clip = QGuiApplication::clipboard();
+        QString strIn = Clip->text();
+        QJsonDocument jDoc = QJsonDocument::fromJson(strIn.toUtf8());
+        if(jDoc.isObject())
+        {
+            QJsonObject jIn = jDoc.object();
+            if(jIn["AKKOKEYS"].isArray())
+            {
+                //qDebug().noquote() << "PASTE:" << strIn;
+                QJsonArray jKeys = jIn["AKKOKEYS"].toArray();
+                for(const QJsonValue &jValue : std::as_const(jKeys))
+                {
+                    QGraphicsKeyItem *itemKey = new QGraphicsKeyItem();
+                    itemKey->fromJsonObject(jValue.toObject());
+                    addItem(itemKey);
+                }
+            }
+        }
+    }
+
+    void setGap(int gap,bool horizontal=true)
+    {
+        QList<QGraphicsItem*>items = selectedItems();
+        int count = items.count();
+        if(count <= 1) return;
+        QList <QGraphicsKeyItem*> tempArr;
+        foreach(auto itemKey,items)
+        {
+            auto Item = dynamic_cast<QGraphicsKeyItem*>(itemKey);
+            tempArr.push_back(Item);
+        }
+
+        for(int i=0; i<count-1; i++)
+        {
+            for(int j= i+1; j<count; j++)
+            {
+                if(horizontal)
+                {
+                    if(tempArr[j]->x() < tempArr[i]->x())
+                    {
+                        auto Item  = tempArr[j];
+                        tempArr[j] = tempArr[i];
+                        tempArr[i] = Item;
+                    }
+                }
+                else
+                {
+                    if(tempArr[j]->y() < tempArr[i]->y())
+                    {
+                        auto Item  = tempArr[j];
+                        tempArr[j] = tempArr[i];
+                        tempArr[i] = Item;
+                    }
+                }
+            }
+        }
+
+        auto Item = tempArr[0];
+        int nPos = Item->x();
+        if(!horizontal)nPos = Item->y();
+        for(int i=0; i<count; i++)
+        {
+            auto Item = tempArr[i];
+            if(horizontal)
+            {
+                Item->setX(nPos);
+                nPos += gap + Item->w();
+            }
+            else
+            {
+                Item->setY(nPos);
+                nPos += gap + Item->h();
+            }
+        }
     }
 
     bool isDraging(){ return (m_pLastItem != nullptr); }
 
 signals:
-    void itemSelected(QGraphicsItem *item);
+    void itemSelected(QGraphicsItem *item,bool clicked=false);
     void itemChanged(QGraphicsItem *item);
     void itemAdded(QGraphicsItem *item);
     void itemRemoved(QGraphicsItem *item);
     void viewPosition(const QPoint&piont);
     void scenceReset();
+    void clearSelect();
+    void dragEnding();
+    void loadedFile(const QString&file,int index=-1);
 
 protected:
     void mouseReleaseEvent( QGraphicsSceneMouseEvent *event ) override
     {
-        if(m_pLastItem)
+        if(m_bDraging)
         {
-            if(m_bDraging)
-            {
+            if(m_pLastItem)
                 emit itemChanged(m_pLastItem);
-            }
+            else
+                emit dragEnding();
         }
 
-        m_bDraging  = false;
-
-        QGraphicsScene::mouseReleaseEvent(event);
+        m_bDraging = false;
+        if(m_bClickMulit)
+            event->accept();
+        else
+            QGraphicsScene::mouseReleaseEvent(event);
     }
 
     void mousePressEvent( QGraphicsSceneMouseEvent *event ) override
     {
-        m_bDraging = true;
+        if (event->button() != Qt::LeftButton)
+        {
+            QGraphicsScene::mousePressEvent(event);
+            return;
+        }
+
         m_clkPt = event->scenePos();
+
         QGraphicsItem *item = itemAt(event->scenePos(), QTransform());
         m_pLastItem = item;
+        if(!m_bClickMulit)
+        {
+            clearSelection();
+            emit clearSelect();
+        }
+
         if(!item)
         {
             clearSelection();
+            emit clearSelect();
         }
         else
         {
-            emit itemSelected(item);
-            if(m_bLocking)
-            {
+            if(m_bClickMulit)
                 item->setSelected(!item->isSelected());
-                event->accept();
-                return;
-            }
+            emit itemSelected(item,true);
         }
 
-        QGraphicsScene::mousePressEvent(event);
+        if(!m_bLocking)
+            m_bDraging = true;
+        if(m_bClickMulit)
+            event->accept();
+        else
+            QGraphicsScene::mousePressEvent(event);
     }
 
     void mouseMoveEvent( QGraphicsSceneMouseEvent *event ) override
     {
         emit viewPosition(event->scenePos().toPoint());
+
         if(m_bDraging && !m_pLastItem)
         {
             QRectF rcFrame(m_clkPt,event->scenePos());
@@ -473,17 +688,84 @@ protected:
                 QRectF itemSceneRect = item->mapToScene(item->boundingRect()).boundingRect();
                 bool bHit = rcFrame.intersects(itemSceneRect);
                 item->setSelected(bHit);
-                if(bHit) emit itemSelected(item);
+                if(bHit)
+                {
+                    emit itemSelected(item);
+                }
             }
         }
 
         QGraphicsScene::mouseMoveEvent(event);
     }
 
+    void dragEnterEvent(QGraphicsSceneDragDropEvent *event) override
+    {
+        if (event->mimeData()->hasUrls())
+        {
+            event->acceptProposedAction();
+        }
+        else
+        {
+            QGraphicsScene::dragEnterEvent(event);
+        }
+    }
+
+    void dragMoveEvent(QGraphicsSceneDragDropEvent *event) override
+    {
+        if (event->mimeData()->hasUrls())
+            event->acceptProposedAction();
+        else
+            QGraphicsScene::dragMoveEvent(event);
+    }
+
+    void dropEvent(QGraphicsSceneDragDropEvent *event) override
+    {
+        const QMimeData *mime = event->mimeData();
+        if (!mime->hasUrls())
+        {
+            QGraphicsScene::dropEvent(event);
+            return;
+        }
+
+        QPointF pos = event->scenePos();
+
+        for (const QUrl &url : mime->urls())
+        {
+            QString filePath = url.toLocalFile();
+            qDebug() << "dropped file:" << filePath;
+
+            if(filePath.endsWith(".json"))
+            {
+                loadedFile(filePath,-1);
+                break;
+            }
+
+            if( filePath.endsWith(".png")  ||
+                filePath.endsWith(".jpg")  ||
+                filePath.endsWith(".webp") ||
+                filePath.endsWith(".ico")  ||
+                filePath.endsWith(".jpeg") ||
+                filePath.endsWith(".bmp"))
+            {
+                QImage img(filePath);
+                if (!img.isNull())
+                {
+                    QGraphicsKeyItem *item = new QGraphicsKeyItem();
+                    item->setImage(img);
+                    addItem(item);
+                    item->setPos(pos-QPoint(40,40));
+                }
+            }
+        }
+
+        event->acceptProposedAction();
+    }
+
 private:
     QPointF m_clkPt;
     bool m_bDraging  = false;
     bool m_bLocking  = false;
+    bool m_bClickMulit  = true;
     bool m_bVolRoundButton = false;
     int m_nKeyW = 40;
     int m_nKeyH = 40;
@@ -503,19 +785,18 @@ public:
     void resizeEvent(QResizeEvent *event) override
     {
         QGraphicsView::resizeEvent(event);
-        {
-            if(m_scence)
-            {
-                QSize LSize = this->size();
 
-                int nW = LSize.width();
-                int nH = LSize.height();
-                m_scence->setSceneRect(QRectF(1,1,nW-1,nH-1));
-            }
+        if(m_scence)
+        {
+            QSize LSize = this->size();
+
+            int nW = LSize.width();
+            int nH = LSize.height();
+            m_scence->setSceneRect(QRectF(1,1,nW-1,nH-1));
         }
     }
 
-    CustomScene *m_scence=nullptr;
+    CustomScene *m_scence = nullptr;
     void bindScence(CustomScene *scence)
     {
         this->setScene(scence);
@@ -642,7 +923,7 @@ public:
     void moveGroup(int type,float step, bool moveAll=false)
     {
         if(type < 0) return;
-        if(type > 8) return;
+        if(type > 10) return;
 
         int nw = size().width()-4;
         int nh = size().height()-4;
@@ -658,6 +939,7 @@ public:
                 int oy = pos.y();
                 int nx = ox;
                 int ny = oy;
+
 
                 if(type == 2)  nx -= step;
                 if(type == 3)  nx += step;
@@ -675,16 +957,42 @@ public:
                 if(nx > nw)nx = nw;
                 if(ny > nh)ny = nh;
 
+                bool bChanged = false;
                 if(nx != ox || ny != oy)
                 {
+                    bChanged = true;
                     item->setPos(nx,ny);
-                    ((CustomScene *)scene())->itemChanged(item);
-                    ((CustomScene *)scene())->itemSelected(item);
+                }
+
+                if(type == 9 || type == 10)
+                {
+                    if(auto key = dynamic_cast<QGraphicsKeyItem*>(item))
+                    {
+                        int ow = key->w();
+                        int oh = key->h();
+                        int nw = ow;
+                        int nh = oh;
+
+                        if(type == 9) nw += step;
+                        if(type == 10) nh += step;
+
+                        if(nw != ow || nh != oh)
+                        {
+                            bChanged = true;
+                            key->setW(nw);
+                            key->setH(nh);
+                        }
+                    }
                 }
 
                 if(fscaleN != fscale)
                 {
+                    bChanged = true;
                     item->setScale(fscaleN);
+                }
+
+                if(bChanged)
+                {
                     ((CustomScene *)scene())->itemChanged(item);
                     ((CustomScene *)scene())->itemSelected(item);
                 }
@@ -704,7 +1012,7 @@ protected:
     QPointF m_clkPt0;
     QPointF m_clkPt1;
     bool m_bDraging = false;
-    bool m_bLocking  = false;
+    bool m_bLocking = false;
 
     void mousePressEvent(QMouseEvent *event) override
     {
@@ -743,12 +1051,16 @@ protected:
     {
         bool bCtrlPress = (event->modifiers() & Qt::ControlModifier);
         bool bShiftPress = (event->modifiers() & Qt::ShiftModifier);
+        bool bAltPress = (event->modifiers() & Qt::AltModifier);
 
-        if(event->key() == Qt::Key_A && bCtrlPress)
+        if(bCtrlPress)
         {
-            ((CustomScene *)scene())->SelectAll(scene()->selectedItems().size() == 0);
-            event->accept();
-            return;
+            if(event->key() == Qt::Key_A)
+            {
+                ((CustomScene *)scene())->SelectAll(scene()->selectedItems().size() == 0);
+                event->accept();
+                return;
+            }
         }
 
         if(!m_bLocking)
@@ -760,18 +1072,42 @@ protected:
                 return;
             }
 
-            if(event->key() == Qt::Key_Z)
+            if(bCtrlPress)
             {
-                ((CustomScene *)scene())->LoadFromJson();
-                event->accept();
-                return;
-            }
+                if(event->key() == Qt::Key_Z)
+                {
+                    ((CustomScene *)scene())->undoOperation();//LoadFromJson
+                    event->accept();
+                    return;
+                }
 
-            if(event->key() == Qt::Key_S)
-            {
-                ((CustomScene *)scene())->SaveToJson();
-                event->accept();
-                return;
+                if(event->key() == Qt::Key_Y)
+                {
+                    ((CustomScene *)scene())->redoOperation();
+                    event->accept();
+                    return;
+                }
+
+                if(event->key() == Qt::Key_S)
+                {
+                    ((CustomScene *)scene())->SaveToJson();
+                    event->accept();
+                    return;
+                }
+
+                if(event->key() == Qt::Key_C)
+                {
+                    ((CustomScene *)scene())->CopyKey();
+                    event->accept();
+                    return;
+                }
+
+                if(event->key() == Qt::Key_V)
+                {
+                    ((CustomScene *)scene())->PasteKey();
+                    event->accept();
+                    return;
+                }
             }
 
             {
@@ -790,8 +1126,18 @@ protected:
                 if(nKey == Qt::Key_Underscore)type=7;
                 if(nKey == Qt::Key_Plus)      type=8;
 
+                if(bAltPress)
+                {
+                    if(nKey == Qt::Key_Minus) type=9;
+                    if(nKey == Qt::Key_Equal) type=10;
+
+                    if(nKey == Qt::Key_Underscore)type=9;
+                    if(nKey == Qt::Key_Plus)      type=10;
+                }
+
                 float step = 4;
                 if(bShiftPress) step = 1;
+
                 if(type != -1)
                     moveGroup(type,step,bCtrlPress);
             }

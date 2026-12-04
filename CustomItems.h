@@ -415,11 +415,13 @@ public:
         jObj["image"] = ImageToBase64(m_image);
         jObj["zvalue"] = zValue();
         jObj["scale"] = scale();
+        jObj["row"] = m_row;
+        jObj["col"] = m_col;
 
         return jObj;
     }
 
-    void SetJsonObject(const QJsonObject&jObj)
+    void fromJsonObject(const QJsonObject&jObj)
     {
         setPos(jObj["x"].toInt(),jObj["y"].toInt());
         setSize(jObj["w"].toInt(),jObj["h"].toInt());
@@ -433,6 +435,8 @@ public:
         if(scale<=0.1) scale=1.0;
         setScale(scale);
         setText(jObj["text"].toString());
+        if(!jObj["row"].isNull()) m_row = jObj["row"].toInt();
+        if(!jObj["col"].isNull()) m_col = jObj["col"].toInt();
     }
 
 private:
@@ -445,6 +449,8 @@ private:
     QImage m_image;
     int m_type=0;
     bool m_bLocking=false;
+    int m_row=0;
+    int m_col=0;
 
     void init()
     {
@@ -489,6 +495,8 @@ public:
     int y(){ return pos().y(); }
     int w(){ return m_nW; }
     int h(){ return m_nH; }
+    int row(){ return m_row; }
+    int col(){ return m_col; }
 
     void setX(int x){ this->setPos(x,pos().y()); }
     void setY(int y){ this->setPos(pos().x(),y); }
@@ -498,8 +506,10 @@ public:
     int ry(){ return (y() + h());}
     void setRX(int rx){ setW(rx - x()); }
     void setRY(int ry){ setH(ry - y()); }
+    void setZIndex(int index){ setZValue(index); }
+    void setWholeScale(qreal scale){ setPos(x() * scale,y() * scale); setSize(w() * scale,h() * scale); };
 
-    void setItemType(int type){ m_type=type; }
+    void setItemType(int type){ m_type = type; }
     int itemType(){ return m_type; }
 
     void Lock(bool lock=true)
@@ -579,70 +589,6 @@ public:
         setY(ny);
     }
 
-    void extend(int toValue,int type){
-        switch(type)
-        {
-        case 0:
-        {
-            int nm = y() - toValue;
-            int nd = h() + nm;
-            setY(toValue);
-            setH(nd);
-        }
-            break;
-        case 1:
-        {
-            int nh = toValue - y() + h();
-            setH(nh);
-        }
-            break;
-
-        case 2:
-        {
-            int nm = x() - toValue;
-            int nd = w() + nm;
-            setX(toValue);
-            setW(nd);
-        }
-            break;
-
-        case 3:
-        {
-            int nw = toValue - x() + w();
-            setW(nw);
-        }
-            break;
-        }
-    }
-
-    void setAlignTo(int toValue,int type)
-    {
-        switch(type)
-        {
-        case 0:
-        {
-            setY(toValue);
-        }
-        break;
-        case 1:
-        {
-            setY(toValue - h());
-        }
-        break;
-
-        case 2:
-        {
-            setX(toValue);
-        }
-        break;
-
-        case 3:
-        {
-            setW(toValue - w());
-        }
-        break;
-        }
-    }
 
     QPainterPath shape() const override
     {
@@ -729,12 +675,6 @@ public:
                     painter->drawRoundedRect(rect,14,14);
                 }
 
-                QString text = m_text;
-                if(m_bEditing) text.clear();
-
-                painter->setFont(m_font);
-                painter->setPen(QPen(Qt::black));
-                painter->drawText(rect,text,QTextOption(Qt::AlignCenter));
             }
             else
             {
@@ -756,19 +696,52 @@ public:
                     painter->fillRect(rect,Qt::black);
                 }
             }
+            QString text = m_text;
+            if(m_bEditing) text.clear();
+
+            painter->setFont(m_font);
+            painter->setPen(QPen(Qt::black));
+            painter->drawText(rect,text,QTextOption(Qt::AlignCenter));
         }
 
         painter->restore();
     }
 
+    QPointF m_startScenePos;
+    QPointF m_startItemPos;
+    bool m_dragging = false;
     void mousePressEvent(QGraphicsSceneMouseEvent *event) override {
-        qDebug() << QString::asprintf("X:%4d  Y:%4d  RX:%4d  RY:%4d  W:%3d  H:%3d",x(),y(),rx(),ry(),w(),h()) << name();
-        setSelected(!isSelected());
+        //qDebug() << QString::asprintf("X:%4d  Y:%4d  RX:%4d  RY:%4d  W:%3d  H:%3d",x(),y(),rx(),ry(),w(),h()) << name();
+        //setSelected(!isSelected());
+
+        if (event->button() == Qt::LeftButton)
+        {
+            m_dragging = true;
+            m_startScenePos = event->scenePos();
+            m_startItemPos = this->pos();
+        }
         event->accept();
         //QGraphicsPixmapItem::mousePressEvent(event);
     }
-    void mouseReleaseEvent(QGraphicsSceneMouseEvent *event) override {
+
+    void mouseMoveEvent(QGraphicsSceneMouseEvent *event) override
+    {
+        if (!m_dragging)
+        {
+            QGraphicsItem::mouseMoveEvent(event);
+            return;
+        }
+        QPointF delta = event->scenePos() - m_startScenePos;
+        setPos(m_startItemPos + delta);
         event->accept();
+    }
+
+    void mouseReleaseEvent(QGraphicsSceneMouseEvent *event) override {
+        if (event->button() == Qt::LeftButton)
+        {
+            m_dragging = false;
+            event->accept();
+        }
         //QGraphicsPixmapItem::mouseReleaseEvent(event);
     }
 

@@ -8,6 +8,7 @@
 #include <QMessageBox>
 #include <QDateTime>
 #include <QSpacerItem>
+#include "DialogKeyboard.h"
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -18,6 +19,11 @@ MainWindow::MainWindow(QWidget *parent)
     f |= Qt::MSWindowsFixedSizeDialogHint;
     this->setWindowFlags(f);
     this->setFixedSize(1200,700);
+
+    DialogKeyboard dlg;
+    dlg.exec();
+    exit(0);
+    return;
 
     QString strTitle = QString("简易标签打印 - V1.36 (Build: %1) - by QT%2 [正式版]").arg(__TIMESTAMP__, QT_VERSION_STR);
     setWindowTitle( strTitle );

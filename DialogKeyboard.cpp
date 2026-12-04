@@ -41,7 +41,7 @@ const KeyMapItem g_keyTable[] = {
     { "ScrLk" ,       71,    70 },
     { "Pause" ,       72,    69 },
 
-    { "Cal",         236,     0 }, //多媒体键
+    { "Calc",        146,     0 }, //多媒体键
     { "VOLx",        235,     0 },
     { "VOL-",        233,     0 },
     { "VOL+",        234,     0 },
@@ -123,7 +123,7 @@ const KeyMapItem g_keyTable[] = {
     { ". >",          55,    52 },
     { "/ ?",          56,    53 },
     { "R-Shift",     229,    54 },
-    { "↑",           82, 57416 },
+    { "↑",            82, 57416 },
     { "1",            89,    79 },
     { "2",            90,    80 },
     { "3",            91,    81 },
@@ -131,8 +131,8 @@ const KeyMapItem g_keyTable[] = {
 
     // -------------------- Ctrl Win Alt 空格 5行--------------------
     { "L-Ctrl",      224,    29 },
-    { "L-Alt",       226,    56 },
-    { "L-Win",       227, 57435 },
+    { "L-Alt",       227,    56 },
+    { "L-Win",       226, 57435 },
     { "Space",        44,    57 },
     { "R-Alt",       230, 57400 },
     { "R-Win",       231, 57436 },
@@ -141,8 +141,8 @@ const KeyMapItem g_keyTable[] = {
     { "←"    ,       80, 57419 },
     { "↓",           81, 57424 },
     { "→",           79, 57421 },
-    { "0",            98,    82 },
-    { ".",            99,    83 },
+    { "0",           98,    82 },
+    { ".",           99,    83 },
 };
 
 const int g_keyTableCount = sizeof(g_keyTable)/sizeof(KeyMapItem);
@@ -159,31 +159,51 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
 
     {
         m_pModel = new QStandardItemModel(this);
-        m_pModel->setHorizontalHeaderLabels(QString("TEXT,HID,X,Y,W,H,RX,RY").split(','));
+        m_pModel->setHorizontalHeaderLabels(QString("TEXT,HID,X,Y,W,H,RX,RY,ZIndex").split(','));
         ui->tableView->setModel(m_pModel);
 
         QHeaderView *pHeader = ui->tableView->horizontalHeader();
         pHeader->setDefaultAlignment(Qt::AlignLeft|Qt::AlignVCenter);
         pHeader->setSectionResizeMode(QHeaderView::Stretch);
         pHeader->setSectionResizeMode(0,QHeaderView::Fixed);
-        pHeader->resizeSection(0,150);
+        pHeader->resizeSection(0,110);
+        pHeader->setSectionResizeMode(8,QHeaderView::Fixed);
+        pHeader->resizeSection(8,50);
 
-        pDele0 = new SideValueDelegate(ui->tableView,2,this);
-        pDele1 = new SideValueDelegate(ui->tableView,3,this);
-        pDele2 = new SideValueDelegate(ui->tableView,4,this);
-        pDele3 = new SideValueDelegate(ui->tableView,5,this);
-        pDele4 = new SideValueDelegate(ui->tableView,6,this);
-        pDele5 = new SideValueDelegate(ui->tableView,7,this);
+        pDele0 = new SideValueDelegate(ui->tableView,1,this);
+        pDele1 = new SideValueDelegate(ui->tableView,2,this);
+        pDele2 = new SideValueDelegate(ui->tableView,3,this);
+        pDele3 = new SideValueDelegate(ui->tableView,4,this);
+        pDele4 = new SideValueDelegate(ui->tableView,5,this);
+        pDele5 = new SideValueDelegate(ui->tableView,6,this);
+        pDele6 = new SideValueDelegate(ui->tableView,7,this);
+        pDele7 = new SideValueDelegate(ui->tableView,8,this);
+
+        connect(ui->tableView->selectionModel(), &QItemSelectionModel::selectionChanged, this,
+            [=](const QItemSelection &selected, const QItemSelection &deselected)
+            {
+                QModelIndexList indexes = selected.indexes();
+                for (const auto &idx : indexes)
+                {
+                    int row = idx.row();
+                    m_nSelected = row;
+                    QGraphicsItem *pKey = (QGraphicsItem *)m_pModel->item(row,0)->data().toInt();
+                    pKey->setSelected(true);
+                }
+
+                indexes = deselected.indexes();
+                for (const auto &idx : indexes)
+                {
+                    int row = idx.row();
+                    QGraphicsItem *pKey = (QGraphicsItem *)m_pModel->item(row,0)->data().toInt();
+                    pKey->setSelected(false);
+                }
+            });
 
         connect(ui->tableView,&QTableView::clicked,this,[=](const QModelIndex &index){
             m_nSelected = index.row();
-
-            QGraphicsItem *pKey = (QGraphicsItem *)m_pModel->item(index.row(),0)->data().toInt();
-            pKey->scene()->clearSelection();
-            pKey->setSelected(true);
-
-            m_sence->itemSelected(pKey);
         });
+
         connect(m_pModel,&QStandardItemModel::itemChanged,this,[=](QStandardItem *item){
             if(updating) return;
             int row = item->row();
@@ -193,16 +213,18 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
             if(auto key = dynamic_cast<QGraphicsKeyItem*>(pKey))
             {
                 QString strText = m_pModel->item(row,col)->text().trimmed();
+                int value = strText.toInt();
                 switch(col)
                 {
-                case 0: key->setText(strText);        break;
-                case 1: key->setHid(strText.toInt()); break;
-                case 2: key->setX(strText.toInt());   break;
-                case 3: key->setY(strText.toInt());   break;
-                case 4: key->setW(strText.toInt());   break;
-                case 5: key->setH(strText.toInt());   break;
-                case 6: key->setRX(strText.toInt());  break;
-                case 7: key->setRY(strText.toInt());  break;
+                case 0: key->setText(strText);  break;
+                case 1: key->setHid(value);     break;
+                case 2: key->setX(value);       break;
+                case 3: key->setY(value);       break;
+                case 4: key->setW(value);       break;
+                case 5: key->setH(value);       break;
+                case 6: key->setRX(value);      break;
+                case 7: key->setRY(value);      break;
+                case 8: key->setZIndex(value);  break;
                 }
             }
         });
@@ -215,14 +237,18 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
             const hid_map *map = getHidMap(i);
             if(map != nullptr)
             {
-                QString strItem=QString::asprintf("%02X[%03d] %s",map->hid_hex,map->hid_dex,map->name);
+                QString strItem = QString::asprintf("%02X[%03d] %s",map->hid_hex,map->hid_dex,map->name);
                 ui->comboBoxKey->addItem(strItem);
             }
         }
     }
-
+    connect(m_sence,&CustomScene::loadedFile,this,[=](const QString&file,int index){
+        if(index != -1) m_pModel2->item(index,1)->setText(QString("%1").arg(m_sence->items().count()));
+        ui->lineEditJsonFile->setText(file);
+        QString strTile = QString("键盘布局编辑 - [%1]").arg(file);
+        setWindowTitle(strTile);
+    });
     connect(m_sence,&CustomScene::viewPosition,this,[=](const QPoint&point){
-        //qDebug() << point;
         ui->lineEditCursor->setText(QString::asprintf("位置：%d,%d",point.x(),point.y()));
     });
     connect(m_sence,&CustomScene::itemChanged,this,[=](QGraphicsItem *item){
@@ -231,10 +257,29 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
 
         UpdateRow(item);
     });
-    connect(m_sence,&CustomScene::itemSelected,this,[=](QGraphicsItem *item){
+    connect(m_sence,&CustomScene::clearSelect,this,[=](){ ui->tableView->clearSelection(); });
+    connect(m_sence,&CustomScene::dragEnding,this,[=](){
+        //ui->tableView->clearSelection();
+        auto items = m_sence->selectedItems();
+        for(auto item:items)
+        {
+            int count = m_pModel->rowCount();
+            for(int i=0; i<count; i++)
+            {
+                QGraphicsItem *pKey = (QGraphicsItem *)m_pModel->item(i,0)->data().toInt();
+                if(pKey == item)
+                {
+                    ui->tableView->selectRow(i);
+                    ui->tableView->scrollTo(m_pModel->index(i, 0));
+                    break;
+                }
+            }
+        }
+    });
+    connect(m_sence,&CustomScene::itemSelected,this,[=](QGraphicsItem *item,bool clicked){
         updating = true;
         QTimer::singleShot(100,this,[=]{ updating = false; });
-
+        if(clicked)
         {
             int count = m_pModel->rowCount();
             for(int i=0; i<count; i++)
@@ -258,8 +303,9 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
                 ui->spinBoxY->setValue(itemKey->y());
                 ui->spinBoxW->setValue(itemKey->w());
                 ui->spinBoxH->setValue(itemKey->h());
+                ui->spinBoxRX->setValue(itemKey->rx());
+                ui->spinBoxRY->setValue(itemKey->ry());
                 ui->lineEditKeytext->setText(itemKey->text());
-                ui->lineEditKeytHid->setText(QString("hid: %1").arg(itemKey->hid()));
             }
         }
     });
@@ -293,30 +339,50 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
         if(updating) return;
         m_sence->SetValue(ui->spinBoxH->value(),3);
     });
+    connect(ui->spinBoxRX,&QSpinBox::textChanged,this,[=](const QString & text){
+        Q_UNUSED(text)
+        if(updating) return;
+        m_sence->SetValue(ui->spinBoxRX->value(),4);
+    });
+    connect(ui->spinBoxRY,&QSpinBox::textChanged,this,[=](const QString & text){
+        Q_UNUSED(text)
+        if(updating) return;
+        m_sence->SetValue(ui->spinBoxRY->value(),5);
+    });
+
+    connect(ui->spinBoxHGap,&QSpinBox::textChanged,this,[=](const QString & text){
+        Q_UNUSED(text)
+        if(updating) return;
+        m_sence->setGap(ui->spinBoxHGap->value());
+    });
+    connect(ui->spinBoxVGap,&QSpinBox::textChanged,this,[=](const QString & text){
+        Q_UNUSED(text)
+        if(updating) return;
+        m_sence->setGap(ui->spinBoxVGap->value(),false);
+    });
 
     connect(ui->lineEditKeytext,&QLineEdit::textChanged,this,[=](const QString&text){
         Q_UNUSED(text)
         if(updating) return;
         m_sence->SetLastItemText(ui->lineEditKeytext->text().trimmed());
     });
-    connect(ui->lineEditKeytHid,&QLineEdit::textChanged,this,[=](const QString&text){
-        Q_UNUSED(text)
-        if(updating) return;
-        m_sence->SetLastItemHid(ui->lineEditKeytHid->text().trimmed().toInt());
-    });
 
-    QTimer::singleShot(200,this,[=]{
-        ui->frameEdit->setFixedWidth(370);
-        ui->pushButtonU->setFixedSize(32,32);
-        ui->pushButtonD->setFixedSize(32,32);
-        ui->pushButtonL->setFixedSize(32,32);
-        ui->pushButtonR->setFixedSize(32,32);
+    QTimer::singleShot(500,this,[=]{
+        ui->frameEdit->setFixedWidth(630);
+        ui->pushButtonU->setFixedSize(24,24);
+        ui->pushButtonD->setFixedSize(24,24);
+        ui->pushButtonL->setFixedSize(24,24);
+        ui->pushButtonR->setFixedSize(24,24);
+        ui->pushButtonW->setFixedSize(24,24);
+        ui->pushButtonH->setFixedSize(24,24);
     });
 
     connect(ui->pushButtonU,&QPushButton::clicked,this,[=]{MoveGroup(0);});
     connect(ui->pushButtonD,&QPushButton::clicked,this,[=]{MoveGroup(1);});
     connect(ui->pushButtonL,&QPushButton::clicked,this,[=]{MoveGroup(2);});
     connect(ui->pushButtonR,&QPushButton::clicked,this,[=]{MoveGroup(3);});
+    connect(ui->pushButtonW,&QPushButton::clicked,this,[=]{MoveGroup(9);});
+    connect(ui->pushButtonH,&QPushButton::clicked,this,[=]{MoveGroup(10);});
 
     connect(ui->checkBoxLock,&QCheckBox::clicked,this,[=](bool checked){
         ui->graphicsView->Lock(checked);
@@ -467,7 +533,7 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
             NT0->setHid(g_keyTable[hidIndex++].hidUsageId);
         }
 
-        qDebug() << m_sence->items().size() << hidIndex;
+        // qDebug() << m_sence->items().size() << hidIndex;
 
         m_sence->scenceReset();
     });
@@ -480,6 +546,8 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
         pDele3->resetText();
         pDele4->resetText();
         pDele5->resetText();
+        pDele6->resetText();
+        pDele7->resetText();
         m_pModel->removeRows(0,m_pModel->rowCount());
         ui->checkBoxLock->setChecked(false);
         ui->checkBoxRound->setChecked(m_sence->isVolRoundButton());
@@ -504,46 +572,79 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
         pHeader->setSectionResizeMode(2,QHeaderView::Fixed);
         pHeader->resizeSection(2,140);
 
-        static QString strPath =QApplication::applicationDirPath() + "/layouts/";
-        QDir d(strPath);
-
-        QDir::Filters filters = QDir::Files | QDir::NoDotAndDotDot | QDir::Readable;
-        QStringList nameFilters;
-        nameFilters << "*.json";
-        QStringList fileList = d.entryList(nameFilters, filters);
-        for(const QString &strFile:std::as_const(fileList))
-        {
-            QJsonArray jArray;
-            QJsonObject jVer;
-            if(CustomScene::getJsonInfo(strPath+strFile,jArray,jVer))
-            {
-                //qDebug() << jVer ;
-                QStandardItem *item0 = new QStandardItem(strFile);
-                QStandardItem *item1 = new QStandardItem(QString("%1").arg(jVer["keycount"].toInt()));
-                QStandardItem *item2 = new QStandardItem(jVer["datetime"].toString());
-                m_pModel2->appendRow({item0,item1,item2});
-            }
-        }
-
+        static QString strPath = QApplication::applicationDirPath() + "/layouts/";
         connect(ui->tableView2,&QTableView::clicked,this,[=](const QModelIndex &index){
             QString strFile0 = ui->lineEditJsonFile->text().trimmed();
-            QString strFile1 = m_pModel2->item(index.row(),0)->text().trimmed() ;
+            QString strFile1 = m_pModel2->item(index.row(),0)->text().trimmed();
+
+            if(!strFile0.contains(':')) strFile0 = strPath + strFile0;
+            if(!strFile1.contains(':')) strFile1 = strPath + strFile1;
+            m_curFile = index.row();
             if(strFile1 != strFile0)
             {
                 ui->lineEditJsonFile->setText(strFile1);
-                ui->pushButtonLoad->click();
+                m_sence->LoadFromJson(strFile1,m_curFile);
             }
         });
+
         connect(ui->pushButtonSave,&QPushButton::clicked,this,[=]{
-            m_sence->SaveToJson(strPath+ui->lineEditJsonFile->text().trimmed());
+            QString strFile = ui->lineEditJsonFile->text().trimmed();
+            if(!strFile.contains(':'))
+               strFile = strPath + strFile;
+            if(!strFile.isEmpty())
+                m_sence->SaveToJson(strFile);
+            {
+                m_curFile = -1;
+                m_pModel2->removeRows(0,m_pModel2->rowCount());
+                QDir d(strPath);
+
+                QDir::Filters filters = QDir::Files | QDir::NoDotAndDotDot | QDir::Readable;
+                QStringList nameFilters;
+                nameFilters << "*.json";
+                QStringList fileList = d.entryList(nameFilters, filters);
+                for(const QString &strFile:std::as_const(fileList))
+                {
+                    QJsonArray jArray;
+                    QJsonObject jVer;
+                    if(CustomScene::getJsonInfo(strPath+strFile,jArray,jVer))
+                    {
+                        QStandardItem *item0 = new QStandardItem(strFile);
+                        QStandardItem *item1 = new QStandardItem(QString("%1").arg(jVer["keycount"].toInt()));
+                        QStandardItem *item2 = new QStandardItem(jVer["datetime"].toString());
+                        m_pModel2->appendRow({item0,item1,item2});
+                    }
+                }
+            }
         });
         connect(ui->pushButtonLoad,&QPushButton::clicked,this,[=]{
-            m_sence->LoadFromJson(strPath+ui->lineEditJsonFile->text().trimmed());
+            QString strJson = QFileDialog::getOpenFileName(
+                this,
+                tr("选择布局文件"),
+                "",
+                tr("布局文件(*.json);;所有文件(*.*)")
+                );
+
+            if (!strJson.isEmpty())
+            {
+                ui->lineEditJsonFile->setText(strJson);
+                m_sence->LoadFromJson(strJson);
+            }
+        });
+        connect(ui->pushButtonCopy,&QPushButton::clicked,this,[=]{
+            m_sence->CopyJson();
+        });
+        connect(ui->pushButtonCopyKey,&QPushButton::clicked,this,[=]{
+            m_sence->CopyKey();
+        });
+        connect(ui->pushButtonPasteKey,&QPushButton::clicked,this,[=]{
+            m_sence->PasteKey();
         });
 
         connect(ui->checkBoxRound,&QCheckBox::clicked,this,[=](bool checked){
             m_sence->setVolRoundButon(checked);
         });
+
+        ui->pushButtonSave->click();
     }
 
     connect(ui->pushButtonAddImg,&QPushButton::clicked,this,[=]{
@@ -574,12 +675,22 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
 
         if (!strImg.isEmpty())
         {
+            auto items= m_sence->selectedItems();
+
+            if(items.count() == 1)
+            {
+                auto itemKey = dynamic_cast<QGraphicsKeyItem*>(items[0]);
+                if(itemKey)
+                {
+                    itemKey->setImage(QImage(strImg));
+                }
+                return;
+            }
             ui->graphicsView->addImage(QImage(strImg));
         }
     });
     QTimer::singleShot(200,this,[=]{
-       // ui->frameEdit->move(ui->tableView2->geometry().topRight());
-       ui->frameEdit->setFixedWidth(600);
+       ui->frameEdit->setFixedWidth(550);
     });
 }
 
@@ -602,6 +713,7 @@ void DialogKeyboard::UpdateRow(QGraphicsItem *item)
                 m_pModel->item(i,5)->setText(QString("%1").arg(itemKey->h()));
                 m_pModel->item(i,6)->setText(QString("%1").arg(itemKey->rx()));
                 m_pModel->item(i,7)->setText(QString("%1").arg(itemKey->ry()));
+                m_pModel->item(i,8)->setText(QString("%1").arg(itemKey->zValue()));
                 updating=false;
                 return;
             }
@@ -615,9 +727,15 @@ void DialogKeyboard::UpdateRow(QGraphicsItem *item)
         QStandardItem *item5=new QStandardItem(QString("%1").arg(itemKey->h()));
         QStandardItem *item6=new QStandardItem(QString("%1").arg(itemKey->rx()));
         QStandardItem *item7=new QStandardItem(QString("%1").arg(itemKey->ry()));
+        QStandardItem *item8=new QStandardItem(QString("%1").arg(itemKey->zValue()));
+        QFont font = this->font();
+        font.setFamily("微软雅黑");
+        font.setPixelSize(14);
+        font.setBold(true);
+        item0->setFont(font);
 
         item0->setData((int)item);
-        m_pModel->appendRow({item0,item1,item2,item3,item4,item5,item6,item7});
+        m_pModel->appendRow({item0,item1,item2,item3,item4,item5,item6,item7,item8});
     }
 }
 
@@ -635,8 +753,6 @@ DialogKeyboard::~DialogKeyboard()
 
 void DialogKeyboard::keyPressEvent(QKeyEvent *event)
 {
-    // qDebug() << Qt::hex << event->key() << Qt::dec << event->nativeScanCode() << event->nativeVirtualKey();
-
     if(event->key() == Qt::Key_Shift)   m_bShiftPressed = true;
     if(event->key() == Qt::Key_Control) m_bCtrlPressed  = true;
     if(event->key() == Qt::Key_Alt)     m_bAltPressed   = true;
@@ -645,8 +761,6 @@ void DialogKeyboard::keyPressEvent(QKeyEvent *event)
 }
 void DialogKeyboard::keyReleaseEvent(QKeyEvent *event)
 {
-    //qDebug() << event->key() << event->nativeScanCode() << event->nativeVirtualKey();
-
     if(event->key() == Qt::Key_Shift)   m_bShiftPressed = false;
     if(event->key() == Qt::Key_Control) m_bCtrlPressed  = false;
     if(event->key() == Qt::Key_Alt)     m_bAltPressed   = false;
