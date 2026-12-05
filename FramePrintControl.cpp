@@ -361,8 +361,6 @@ FramePrintControl::FramePrintControl(QWidget *parent)
         int nCount = m_recList->count();
         ui->labelCurCount->setText(QString("%1").arg(nCount));
 
-        //ShowSN();
-
         QTimer::singleShot(1000,this,[=]{
             ui->lineEditQrInput->clear();
             ui->lineEditQrInput->setFocus();
@@ -428,7 +426,6 @@ FramePrintControl::FramePrintControl(QWidget *parent)
         connect(pTMGet,&QTimer::timeout,this,[=]{
             int interval = ui->lineEditIntrval->text().toInt();
             if(interval<5) interval=5;
-            //ui->progressBarGet->setRange(0,interval);
             autoGet++;
             if(autoGet >= interval)
             {

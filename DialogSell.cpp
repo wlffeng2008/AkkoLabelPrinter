@@ -122,7 +122,7 @@ void DialogSell::saveLoadData(bool save)
         }
 
         QTextStream in(&DFile);
-        qDebug() << in.readLine();
+        in.readLine();
         while(!in.atEnd())
         {
             QString line = in.readLine().trimmed();

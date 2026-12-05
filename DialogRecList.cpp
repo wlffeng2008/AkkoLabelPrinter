@@ -70,7 +70,6 @@ void DialogRecList::setPath(const QString&path)
     if(!path.contains(":"))
         strText = qApp->applicationDirPath() + "/" + path;
     m_strPath = strText;
-    qDebug() << m_strPath;
 }
 
 void DialogRecList::setBoxnum(const QString&boxnum)

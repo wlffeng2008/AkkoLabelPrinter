@@ -97,8 +97,9 @@ void DialogReject::saveLoadData(bool save)
             qDebug() << DFile.errorString() << m_strFile;
             return;
         }
+
         QTextStream in(&DFile);
-        qDebug() << in.readLine();
+        in.readLine();
         while(!in.atEnd())
         {
             QString line = in.readLine();

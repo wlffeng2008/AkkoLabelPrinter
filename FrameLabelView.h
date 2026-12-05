@@ -32,6 +32,7 @@ class CustomScene : public QGraphicsScene
 public:
     CustomScene(QObject *parent = nullptr) : QGraphicsScene(parent)
     {
+        setBackgroundBrush(Qt::lightGray);
     }
 
     bool addItem(QGraphicsItem *item)
@@ -87,7 +88,8 @@ public:
         return true;
     }
 
-    bool isVolRoundButton(){ return m_bVolRoundButton;}
+    bool isVolRoundButton(){ return m_bVolRoundButton; }
+
     void setVolRoundButon(bool set=true)
     {
         m_bVolRoundButton = set;
@@ -98,6 +100,7 @@ public:
     {
         doOperation();
         emit itemRemoved(item);
+
         QGraphicsScene::removeItem(item);
     }
 
@@ -199,6 +202,7 @@ public:
     bool SetItemSize(const QString&strName,int w,int h)
     {
         doOperation();
+
         CustomTextItem *textItem = getTextItem(strName);
         if(textItem)
         {
@@ -220,6 +224,7 @@ public:
     bool SetItemScale(const QString&strName,float scale)
     {
         doOperation();
+
         CustomTextItem *textItem = getTextItem(strName);
         if(textItem)
         {
@@ -240,6 +245,7 @@ public:
     void DeleteItem()
     {
         doOperation();
+
         QList<QGraphicsItem*>items = selectedItems();
         foreach(auto item,items)
             removeItem(item);
@@ -253,25 +259,10 @@ public:
             item->setSelected(select);
     }
 
-    void MoveItem(int step,int dire=0)
-    {
-        doOperation();
-        QList<QGraphicsItem*>items = selectedItems();
-        foreach(auto item,items)
-        {
-            switch(dire)
-            {
-            case 0: item->setY(item->y() - step); break;
-            case 1: item->setY(item->y() + step); break;
-            case 2: item->setX(item->x() - step); break;
-            case 3: item->setX(item->x() + step); break;
-            }
-        }
-    }
-
     void setScale(qreal scale)
     {
         doOperation();
+
         QList<QGraphicsItem*>items = this->items();
         foreach(auto item,items)
         {
@@ -321,6 +312,7 @@ public:
         if(m_pLastItem)
         {
             doOperation();
+
             auto item = dynamic_cast<QGraphicsKeyItem*>(m_pLastItem);
             if(item)
             {
@@ -332,39 +324,18 @@ public:
         return false;
     }
 
-    bool SetLastItemHid(int hid)
-    {
-        if(m_pLastItem)
-        {
-            doOperation();
-            auto item = dynamic_cast<QGraphicsKeyItem*>(m_pLastItem);
-            if(item)
-            {
-                item->setHid(hid);
-                emit itemChanged(m_pLastItem);
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    QString m_strJsonFile;
-
-
     int m_optPos = -1;
+    QString m_strJsonFile;
     QStringList m_optMem;
 
     void doOperation(){
         m_optMem.push_back(this->toJson());
         m_optPos = m_optMem.count();
-        qDebug() << "doOperation:" << m_optPos;
     }
 
     void undoOperation(){
         m_optPos--;
         if(m_optPos < 0) return;
-        qDebug() << "undoOperation:" << m_optPos;
 
         this->fromJson(m_optMem.at(m_optPos).toUtf8());
     }
@@ -372,9 +343,8 @@ public:
     void redoOperation(){
         m_optPos++;
         if(m_optPos < 0) return;
-        if(m_optPos >= m_optMem.count())
-            return;
-        qDebug() << "redoOperation:" << m_optPos;
+        if(m_optPos >= m_optMem.count()) return;
+
         this->fromJson(m_optMem.at(m_optPos).toUtf8());
     }
 
@@ -408,19 +378,19 @@ public:
     {
         QJsonArray jItems;
         QJsonObject jVer;
-        if(getJsonInfo(data,jItems,jVer))
-        {
-            this->clear();
-            m_bVolRoundButton = jVer["volroundbtn"].toBool();
-            for(const QJsonValue &jValue : std::as_const(jItems))
-            {
-                QGraphicsKeyItem *itemKey = new QGraphicsKeyItem();
-                itemKey->fromJsonObject(jValue.toObject());
-                addItem(itemKey);
-            }
+        if(!getJsonInfo(data,jItems,jVer))
+            return false;
 
-            emit scenceReset();
+        this->clear();
+        m_bVolRoundButton = jVer["volroundbtn"].toBool();
+        for(const QJsonValue &jValue : std::as_const(jItems))
+        {
+            QGraphicsKeyItem *itemKey = new QGraphicsKeyItem();
+            itemKey->fromJsonObject(jValue.toObject());
+            addItem(itemKey);
         }
+
+        emit scenceReset();
         return true;
     }
 

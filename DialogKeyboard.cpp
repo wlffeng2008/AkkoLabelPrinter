@@ -435,7 +435,7 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
         int nPosX = 20 ;
         int nPosY = 20 ;
         int nBaseRx =0;
-        QStringList strKeys = QString("Esc,F1,F2,F3,F4,F5,F6,F7,F8,F9,F10,F11,F12,PtrSc,ScrLk,Pause,Cal,Vx,V-,V+").split(',');
+        QStringList strKeys = QString("Esc,F1,F2,F3,F4,F5,F6,F7,F8,F9,F10,F11,F12,PtrSc,ScrLk,Pause,Calc,Vx,V-,V+").split(',');
         int count = strKeys.count();
         for(int i=0; i<count; i++)
         {
@@ -490,7 +490,7 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
 
         nPosX  = 20;
         nPosY += nKY+nGapY;
-        strKeys = QString("Cap Lock,A,S,D,F,G,H,J,K,L,:\n;,\"\n\',Enter,4\n←,5,6\n→").split(',');
+        strKeys = QString("Cap Lock,A,S,D,F,G,H,J,K,L,:\n;,\"\n\',Return,4\n←,5,6\n→").split(',');
         count = strKeys.count();
         for(int i=0; i<count; i++)
         {

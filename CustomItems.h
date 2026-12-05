@@ -417,6 +417,7 @@ public:
         jObj["scale"] = scale();
         jObj["row"] = m_row;
         jObj["col"] = m_col;
+        jObj["angle"] = m_angle;
 
         return jObj;
     }
@@ -432,11 +433,13 @@ public:
         setName(jObj["name"].toString());
         setZValue(jObj["zvalue"].toInt());
         qreal scale = jObj["scale"].toDouble();
-        if(scale<=0.1) scale=1.0;
+        if(scale <= 0.1) scale=1.0;
         setScale(scale);
         setText(jObj["text"].toString());
         if(!jObj["row"].isNull()) m_row = jObj["row"].toInt();
         if(!jObj["col"].isNull()) m_col = jObj["col"].toInt();
+        if(!jObj["angle"].isNull()) m_angle = jObj["angle"].toDouble();
+        setRotation(m_angle);
     }
 
 private:
@@ -451,6 +454,7 @@ private:
     bool m_bLocking=false;
     int m_row=0;
     int m_col=0;
+    double m_angle=0;
 
     void init()
     {
@@ -463,17 +467,14 @@ private:
 
 public:
     QString name(){ return m_name; }
-    void setName(const QString&name)
-    {
-        m_name = name;
-    }
+    void setName(const QString&name) { m_name = name; }
 
-    void setFontSize(int size){ m_font.setPixelSize(size); resize();}
-    int  fontSize(){ return m_font.pixelSize(); resize();}
+    void setFontSize(int size){ m_font.setPixelSize(size); resize(); }
+    int  fontSize(){ return m_font.pixelSize(); resize(); }
     bool bold(){ m_font.bold(); }
-    void setBold(bool bold){ m_font.setBold(bold); resize();}
+    void setBold(bool bold){ m_font.setBold(bold); resize(); }
     QFont font(){ return m_font; }
-    void setFont(const QFont&font){ m_font=font; resize();}
+    void setFont(const QFont&font){ m_font=font; resize(); }
 
     void resize(){
         if(m_type == 0 && m_hid == -1)
@@ -482,8 +483,8 @@ public:
             QRectF rcText = fmF.boundingRect(m_text);
             double textW = rcText.width();
             double textH = rcText.height();
-            if(textW<40) textW = 40 ;
-            if(textH<40) textH = 40 ;
+            if(textW<40) textW = 40;
+            if(textH<40) textH = 40;
             setSize(textW+12,textH+2);
         }
     };
@@ -502,19 +503,19 @@ public:
     void setY(int y){ this->setPos(pos().x(),y); }
     void setW(int w){ setSize(w,m_nH); }
     void setH(int h){ setSize(m_nW,h); }
-    int rx(){ return (x() + w());}
-    int ry(){ return (y() + h());}
+    int rx(){ return (x() + w()); }
+    int ry(){ return (y() + h()); }
     void setRX(int rx){ setW(rx - x()); }
     void setRY(int ry){ setH(ry - y()); }
     void setZIndex(int index){ setZValue(index); }
-    void setWholeScale(qreal scale){ setPos(x() * scale,y() * scale); setSize(w() * scale,h() * scale); };
+    void setWholeScale(qreal scale){ setPos(x() * scale,y() * scale); setSize(w() * scale, h() * scale); };
 
     void setItemType(int type){ m_type = type; }
     int itemType(){ return m_type; }
 
     void Lock(bool lock=true)
     {
-        m_bLocking=lock;
+        m_bLocking = lock;
 
         QGraphicsItem::GraphicsItemFlags flags;
         flags |= QGraphicsItem::ItemIsSelectable;
@@ -541,6 +542,7 @@ public:
         m_text = tmp.replace("\\n","\n");
         //m_type=0;
         resize();
+        update();
     }
 
     void setImage(const QImage&image)
