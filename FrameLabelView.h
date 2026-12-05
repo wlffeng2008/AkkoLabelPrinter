@@ -608,6 +608,7 @@ public:
     }
 
     bool isDraging(){ return (m_pLastItem != nullptr); }
+    void setClickMulSelect(bool set=true){ m_bClickMulit = set; }
 
 signals:
     void itemSelected(QGraphicsItem *item,bool clicked=false);
@@ -652,8 +653,8 @@ protected:
         m_pLastItem = item;
         if(!m_bClickMulit)
         {
-            clearSelection();
-            emit clearSelect();
+            //clearSelection();
+            //emit clearSelect();
         }
 
         if(!item)
@@ -765,7 +766,7 @@ private:
     QPointF m_clkPt;
     bool m_bDraging  = false;
     bool m_bLocking  = false;
-    bool m_bClickMulit  = true;
+    bool m_bClickMulit  = false;
     bool m_bVolRoundButton = false;
     int m_nKeyW = 40;
     int m_nKeyH = 40;
@@ -799,11 +800,10 @@ public:
     CustomScene *m_scence = nullptr;
     void bindScence(CustomScene *scence)
     {
-        this->setScene(scence);
-
         int nW = this->size().width();
         int nH = this->size().height();
-        scence->setSceneRect(QRectF(1,1,nW-2,nH-2));
+        scence->setSceneRect(QRectF(2,2,nW-4,nH-4));
+        this->setScene(scence);
 
         this->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         this->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);

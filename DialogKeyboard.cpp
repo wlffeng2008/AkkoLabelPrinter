@@ -179,25 +179,27 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
         pDele6 = new SideValueDelegate(ui->tableView,7,this);
         pDele7 = new SideValueDelegate(ui->tableView,8,this);
 
+        QTimer *pTMPick = new QTimer(this);
+        connect(pTMPick,&QTimer::timeout,this,[=]{
+            pTMPick->stop();
+
+            m_sence->clearSelection();
+            QModelIndexList indexes = ui->tableView->selectionModel()->selectedIndexes();
+            for (const auto &idx : indexes)
+            {
+                int row = idx.row();
+                m_nSelected = row;
+                auto item = (QGraphicsItem *)m_pModel->item(row,0)->data().toInt();
+                item->setSelected(true);
+            }
+        });
         connect(ui->tableView->selectionModel(), &QItemSelectionModel::selectionChanged, this,
             [=](const QItemSelection &selected, const QItemSelection &deselected)
             {
-                QModelIndexList indexes = selected.indexes();
-                for (const auto &idx : indexes)
-                {
-                    int row = idx.row();
-                    m_nSelected = row;
-                    QGraphicsItem *pKey = (QGraphicsItem *)m_pModel->item(row,0)->data().toInt();
-                    pKey->setSelected(true);
-                }
-
-                indexes = deselected.indexes();
-                for (const auto &idx : indexes)
-                {
-                    int row = idx.row();
-                    QGraphicsItem *pKey = (QGraphicsItem *)m_pModel->item(row,0)->data().toInt();
-                    pKey->setSelected(false);
-                }
+                Q_UNUSED(selected)
+                Q_UNUSED(deselected)
+                pTMPick->stop();
+                pTMPick->start(40);
             });
 
         connect(ui->tableView,&QTableView::clicked,this,[=](const QModelIndex &index){
@@ -241,6 +243,7 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
                 ui->comboBoxKey->addItem(strItem);
             }
         }
+        ui->comboBoxKey->setCurrentIndex(5);
     }
     connect(m_sence,&CustomScene::loadedFile,this,[=](const QString&file,int index){
         if(index != -1) m_pModel2->item(index,1)->setText(QString("%1").arg(m_sence->items().count()));
@@ -276,16 +279,22 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
             }
         }
     });
-    connect(m_sence,&CustomScene::itemSelected,this,[=](QGraphicsItem *item,bool clicked){
+
+    static bool clickItem = false;
+    static QGraphicsItem *updateItem = nullptr;
+    QTimer *pTMUpdate = new QTimer(this);
+    connect(pTMUpdate,&QTimer::timeout,this,[=]{
+        pTMUpdate->stop();
         updating = true;
         QTimer::singleShot(100,this,[=]{ updating = false; });
-        if(clicked)
+
+        if(clickItem)
         {
             int count = m_pModel->rowCount();
             for(int i=0; i<count; i++)
             {
-                QGraphicsItem *pKey = (QGraphicsItem *)m_pModel->item(i,0)->data().toInt();
-                if(pKey == item)
+                auto item = (QGraphicsItem *)m_pModel->item(i,0)->data().toInt();
+                if(item == updateItem)
                 {
                     ui->tableView->selectRow(i);
                     ui->tableView->scrollTo(m_pModel->index(i, 0));
@@ -295,19 +304,26 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
         }
 
         {
-            auto itemKey = dynamic_cast<QGraphicsKeyItem*>(item);
-            if(itemKey)
+            auto item = dynamic_cast<QGraphicsKeyItem*>(updateItem);
+            if(item)
             {
-                m_font = itemKey->font();
-                ui->spinBoxX->setValue(itemKey->x());
-                ui->spinBoxY->setValue(itemKey->y());
-                ui->spinBoxW->setValue(itemKey->w());
-                ui->spinBoxH->setValue(itemKey->h());
-                ui->spinBoxRX->setValue(itemKey->rx());
-                ui->spinBoxRY->setValue(itemKey->ry());
-                ui->lineEditKeytext->setText(itemKey->text());
+                m_font = item->font();
+                ui->spinBoxX->setValue(item->x());
+                ui->spinBoxY->setValue(item->y());
+                ui->spinBoxW->setValue(item->w());
+                ui->spinBoxH->setValue(item->h());
+                ui->spinBoxRX->setValue(item->rx());
+                ui->spinBoxRY->setValue(item->ry());
+                ui->lineEditKeytext->setText(item->text());
             }
         }
+    });
+
+    connect(m_sence,&CustomScene::itemSelected,this,[=](QGraphicsItem *item,bool clicked){
+        clickItem = clicked;
+        updateItem = item;
+        pTMUpdate->stop();
+        pTMUpdate->start(40);
     });
 
     connect(ui->pushButtonFont,&QPushButton::clicked,this,[=]{
