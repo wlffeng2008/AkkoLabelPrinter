@@ -58,7 +58,7 @@
     </widget>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="HY2" stretch="1,2">
+    <layout class="QHBoxLayout" name="HY2" stretch="1,4">
      <property name="sizeConstraint">
       <enum>QLayout::SetDefaultConstraint</enum>
      </property>
@@ -76,7 +76,7 @@
       <widget class="QFrame" name="frameEdit">
        <property name="minimumSize">
         <size>
-         <width>600</width>
+         <width>700</width>
          <height>0</height>
         </size>
        </property>
