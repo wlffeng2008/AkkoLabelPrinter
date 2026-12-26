@@ -70,6 +70,9 @@
        <property name="selectionBehavior">
         <enum>QAbstractItemView::SelectRows</enum>
        </property>
+       <property name="sortingEnabled">
+        <bool>false</bool>
+       </property>
       </widget>
      </item>
      <item>
@@ -87,7 +90,7 @@
         </size>
        </property>
        <property name="styleSheet">
-        <string notr="true">#frameEdit{background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:0, y2:1, stop:0 rgba(128, 190, 128, 255), stop:1 rgba(205, 255, 205, 255));}
+        <string notr="true">#frameEdit{background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:0, y2:1, stop:0 rgba(128, 190, 128, 255), stop:1 rgba(205, 215, 205, 255));}
 </string>
        </property>
        <layout class="QVBoxLayout" name="verticalLayout_2">
@@ -123,7 +126,16 @@
          </widget>
         </item>
         <item>
-         <layout class="QHBoxLayout" name="horizontalLayout" stretch="1,0,0,0,0,0">
+         <layout class="QHBoxLayout" name="horizontalLayout" stretch="1,0,0,0">
+          <property name="spacing">
+           <number>5</number>
+          </property>
+          <property name="leftMargin">
+           <number>5</number>
+          </property>
+          <property name="rightMargin">
+           <number>5</number>
+          </property>
           <item>
            <widget class="QLineEdit" name="lineEditJsonFile">
             <property name="text">
@@ -136,36 +148,28 @@
           </item>
           <item>
            <widget class="QPushButton" name="pushButtonSave">
+            <property name="cursor">
+             <cursorShape>PointingHandCursor</cursorShape>
+            </property>
             <property name="text">
              <string>Save</string>
             </property>
            </widget>
           </item>
           <item>
-           <widget class="QPushButton" name="pushButtonLoad">
+           <widget class="QPushButton" name="pushButtonMore">
+            <property name="cursor">
+             <cursorShape>PointingHandCursor</cursorShape>
+            </property>
             <property name="text">
-             <string>Load...</string>
+             <string>More...</string>
             </property>
            </widget>
           </item>
           <item>
-           <widget class="QPushButton" name="pushButtonCopy">
+           <widget class="QCheckBox" name="checkBoxOntop">
             <property name="text">
-             <string>Copy Layout</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QPushButton" name="pushButtonCopyKey">
-            <property name="text">
-             <string>Copy Key</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QPushButton" name="pushButtonPasteKey">
-            <property name="text">
-             <string>Paste Key</string>
+             <string>On Top</string>
             </property>
            </widget>
           </item>
@@ -173,6 +177,15 @@
         </item>
         <item>
          <layout class="QHBoxLayout" name="horizontalLayout_4">
+          <property name="spacing">
+           <number>5</number>
+          </property>
+          <property name="leftMargin">
+           <number>5</number>
+          </property>
+          <property name="rightMargin">
+           <number>5</number>
+          </property>
           <item>
            <widget class="QLineEdit" name="lineEditCursor">
             <property name="readOnly">
@@ -212,7 +225,33 @@
              <number>4000</number>
             </property>
             <property name="value">
-             <number>10</number>
+             <number>1</number>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QSpinBox" name="spinBoxRow">
+            <property name="prefix">
+             <string>Row:</string>
+            </property>
+            <property name="maximum">
+             <number>20</number>
+            </property>
+            <property name="value">
+             <number>0</number>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QSpinBox" name="spinBoxCol">
+            <property name="prefix">
+             <string>Col:</string>
+            </property>
+            <property name="maximum">
+             <number>20</number>
+            </property>
+            <property name="value">
+             <number>0</number>
             </property>
            </widget>
           </item>
@@ -234,6 +273,15 @@
         </item>
         <item>
          <layout class="QHBoxLayout" name="horizontalLayout_3">
+          <property name="spacing">
+           <number>5</number>
+          </property>
+          <property name="leftMargin">
+           <number>5</number>
+          </property>
+          <property name="rightMargin">
+           <number>5</number>
+          </property>
           <item>
            <widget class="QSpinBox" name="spinBoxX">
             <property name="prefix">
@@ -257,7 +305,7 @@
           <item>
            <widget class="QSpinBox" name="spinBoxRX">
             <property name="prefix">
-             <string>rx:</string>
+             <string>RX:</string>
             </property>
             <property name="maximum">
              <number>4000</number>
@@ -267,7 +315,7 @@
           <item>
            <widget class="QSpinBox" name="spinBoxRY">
             <property name="prefix">
-             <string>ry:</string>
+             <string>RY:</string>
             </property>
             <property name="maximum">
              <number>4000</number>
@@ -297,7 +345,7 @@
           <item>
            <widget class="QSpinBox" name="spinBoxStep">
             <property name="prefix">
-             <string>Step:</string>
+             <string>ST:</string>
             </property>
             <property name="minimum">
              <number>-20</number>
@@ -498,6 +546,15 @@
         </item>
         <item>
          <layout class="QHBoxLayout" name="horizontalLayout_5" stretch="1,0,0,0,0,0">
+          <property name="spacing">
+           <number>5</number>
+          </property>
+          <property name="leftMargin">
+           <number>5</number>
+          </property>
+          <property name="rightMargin">
+           <number>5</number>
+          </property>
           <item>
            <widget class="QComboBox" name="comboBoxKey">
             <property name="maxVisibleItems">

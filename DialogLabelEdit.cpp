@@ -16,7 +16,7 @@ DialogLabelEdit::DialogLabelEdit(QWidget *parent)
     m_pModel->setHorizontalHeaderLabels(QString("名称,类型,X,Y,W,H,Scale,内容(双击可修改内容),字体").split(','));
     ui->tableView->setModel(m_pModel);
 
-    QHeaderView *pHeader = ui->tableView->horizontalHeader();
+    auto pHeader = ui->tableView->horizontalHeader();
     pHeader->setSectionResizeMode(QHeaderView::Stretch);
     pHeader->setSectionResizeMode(0,QHeaderView::Fixed);
     pHeader->resizeSection(0,120);
@@ -82,7 +82,7 @@ DialogLabelEdit::DialogLabelEdit(QWidget *parent)
     connect(ui->tableView,&QTableView::doubleClicked,this,[=](const QModelIndex &index){
         m_nSelected = index.row();
 
-        QGraphicsItem *pLabel = (QGraphicsItem *)m_pModel->item(index.row(),0)->data().toInt();
+        auto pLabel = (QGraphicsItem *)m_pModel->item(index.row(),0)->data().toInt();
         pLabel->scene()->clearSelection();
         pLabel->setSelected(true);
     });
@@ -95,7 +95,7 @@ DialogLabelEdit::DialogLabelEdit(QWidget *parent)
         QString strName=m_pModel->item(row,0)->text().trimmed();
         QString strText=m_pModel->item(row,7)->text().trimmed();
 
-        QGraphicsItem *pLabel = (QGraphicsItem *)m_pModel->item(row,0)->data().toInt() ;
+        auto pLabel = (QGraphicsItem *)m_pModel->item(row,0)->data().toInt() ;
         auto textItem = dynamic_cast<CustomTextItem*>(pLabel);
         auto pixmapItem = dynamic_cast<CustomPixmapItem*>(pLabel);
         int imgType=0;

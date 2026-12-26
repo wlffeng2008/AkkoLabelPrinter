@@ -158,14 +158,14 @@ public:
     bool Remove(const QString&strName)
     {
         doOperation();
-        CustomTextItem *textItem = getTextItem(strName);
+        auto textItem = getTextItem(strName);
         if(textItem)
         {
             removeItem(textItem);
             return true;
         }
 
-        CustomPixmapItem *pixmapItem = getPixmapItem(strName);
+        auto pixmapItem = getPixmapItem(strName);
         if(pixmapItem)
         {
             removeItem(pixmapItem);
@@ -177,7 +177,7 @@ public:
     bool SetItemPos(const QString&strName,int x,int y)
     {
         doOperation();
-        CustomTextItem *textItem = getTextItem(strName);
+        auto textItem = getTextItem(strName);
         if(textItem)
         {
             QPoint pt = textItem->pos().toPoint();
@@ -187,7 +187,7 @@ public:
             return true;
         }
 
-        CustomPixmapItem *pixmapItem = getPixmapItem(strName);
+        auto pixmapItem = getPixmapItem(strName);
         if(pixmapItem)
         {
             QPoint pt = pixmapItem->pos().toPoint();
@@ -203,7 +203,7 @@ public:
     {
         doOperation();
 
-        CustomTextItem *textItem = getTextItem(strName);
+        auto textItem = getTextItem(strName);
         if(textItem)
         {
             QPoint pt = textItem->pos().toPoint();
@@ -211,7 +211,7 @@ public:
             return true;
         }
 
-        CustomPixmapItem *pixmapItem = getPixmapItem(strName);
+        auto pixmapItem = getPixmapItem(strName);
         if(pixmapItem)
         {
             QPoint pt = pixmapItem->pos().toPoint();
@@ -225,14 +225,14 @@ public:
     {
         doOperation();
 
-        CustomTextItem *textItem = getTextItem(strName);
+        auto textItem = getTextItem(strName);
         if(textItem)
         {
             textItem->setScale(scale);
             return true;
         }
 
-        CustomPixmapItem *pixmapItem = getPixmapItem(strName);
+        auto pixmapItem = getPixmapItem(strName);
         if(pixmapItem)
         {
             pixmapItem->setScale(scale);
@@ -246,7 +246,7 @@ public:
     {
         doOperation();
 
-        QList<QGraphicsItem*>items = selectedItems();
+        auto items = selectedItems();
         foreach(auto item,items)
             removeItem(item);
         emit scenceReset();
@@ -254,7 +254,7 @@ public:
 
     void SelectAll(bool select=true)
     {
-        QList<QGraphicsItem*>items = this->items();
+        auto items = this->items();
         foreach(auto item,items)
             item->setSelected(select);
     }
@@ -263,7 +263,7 @@ public:
     {
         doOperation();
 
-        QList<QGraphicsItem*>items = this->items();
+        auto items = this->items();
         foreach(auto item,items)
         {
             auto iSet = dynamic_cast<QGraphicsKeyItem*>(item);
@@ -273,13 +273,14 @@ public:
             iSet->setY(iSet->y() * scale);
             iSet->setW(iSet->w() * scale);
             iSet->setH(iSet->h() * scale);
+            emit itemChanged(item);
         }
     }
 
     void SetValue(int value,int type)
     {
         doOperation();
-        QList<QGraphicsItem*>items = selectedItems();
+        auto items = selectedItems();
         foreach(auto itemKey,items)
         {
             auto item = dynamic_cast<QGraphicsKeyItem*>(itemKey);
@@ -292,14 +293,18 @@ public:
             case 3: item->setH(value); break;
             case 4: item->setRX(value); break;
             case 5: item->setRY(value); break;
+            case 6: item->setRow(value); break;
+            case 7: item->setCol(value); break;
             }
+            emit itemChanged(itemKey);
         }
+
     }
 
     void Lock(bool lock)
     {
         m_bLocking = lock;
-        QList<QGraphicsItem*>items = this->items();
+        auto items = this->items();
         foreach(auto itemKey,items)
         {
             auto item = dynamic_cast<QGraphicsKeyItem*>(itemKey);
@@ -351,11 +356,29 @@ public:
     QByteArray toJson()
     {
         QJsonArray jItems;
+
+        int nX1 = 10000;
+        int nY1 = 10000;
+        int nX2 = -10000;
+        int nY2 = -10000;
         for (auto item : items())
         {
             if (auto Item = dynamic_cast<QGraphicsKeyItem*>(item))
             {
                 jItems.push_back(Item->toJsonObject());
+
+                int x = Item->x();
+                int y = Item->y();
+                int w = Item->w();
+                int h = Item->h();
+                int rx= x+w;
+                int ry= y+h;
+
+                if(nX1 > x) nX1 = x;
+                if(nY1 > y) nY1 = y;
+
+                if(nX2 < rx) nX2 = rx;
+                if(nY2 < ry) nY2 = ry;
             }
         }
 
@@ -367,9 +390,17 @@ public:
         jVer["keyH"]=m_nKeyH;
         jVer["datetime"]=QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss");
 
+        QJsonObject jRect;
+        jRect["X1"] = nX1;
+        jRect["X2"] = nX2;
+        jRect["Y1"] = nY1;
+        jRect["Y2"] = nY2;
+
         QJsonObject jRoot;
         jRoot["version"] = jVer;
+        jRoot["rect"]  = jRect;
         jRoot["items"] = jItems;
+
         QJsonDocument jDoc(jRoot);
         return jDoc.toJson();
     }
@@ -385,13 +416,24 @@ public:
         m_bVolRoundButton = jVer["volroundbtn"].toBool();
         for(const QJsonValue &jValue : std::as_const(jItems))
         {
-            QGraphicsKeyItem *itemKey = new QGraphicsKeyItem();
+            auto itemKey = new QGraphicsKeyItem();
             itemKey->fromJsonObject(jValue.toObject());
             addItem(itemKey);
         }
 
         emit scenceReset();
         return true;
+    }
+
+    void DeleteJson()
+    {
+        m_optMem.clear();
+        m_optPos = -1;
+        QFile delFile(m_strJsonFile);
+        if(delFile.exists())
+            delFile.remove();
+        m_strJsonFile.clear();
+        clear();
     }
 
     void SaveToJson(const QString&strJsonFile="")
@@ -461,25 +503,21 @@ public:
 
     void CopyJson()
     {
-        QFile file(m_strJsonFile);
-        if (file.open(QIODevice::ReadOnly))
-        {
-            QString data = file.readAll();
-            file.close();
+        QString data = this->toJson();
 
-            data.replace("\\\\n","  ");
-            data.replace("\\\"","\\\\\"");
-            data.replace("\\\"","\\\\\"");
-            data.replace("~ `","~");
-            QString strOut = QString("let layoutJson=`\n%1\n`;").arg(data);
-            QClipboard *Clip = QGuiApplication::clipboard();
-            Clip->setText(strOut);
-        }
+        data.replace("\\\\n","  ");
+        data.replace("\\\"","\\\\\"");
+        data.replace("\\\"","\\\\\"");
+        data.replace("  "," ");
+        data.replace("`","\\`");
+        QString strOut = QString("let layoutJson=`\n%1\n`;").arg(data);
+        auto pClip = QGuiApplication::clipboard();
+        pClip->setText(strOut);
     }
 
     void CopyKey()
     {
-        QList<QGraphicsItem*>items = selectedItems();
+        auto items = selectedItems();
         int count = items.count();
         if(count <= 0) return;
         QJsonArray jKeys;
@@ -494,15 +532,15 @@ public:
         QJsonDocument jDoc(jOut);
 
         QString strOut = jDoc.toJson();
-        QClipboard *Clip = QGuiApplication::clipboard();
-        Clip->setText(strOut);
+        auto pClip = QGuiApplication::clipboard();
+        pClip->setText(strOut);
         //qDebug().noquote() << "COPY:" << strOut;
     }
 
     void PasteKey()
     {
-        QClipboard *Clip = QGuiApplication::clipboard();
-        QString strIn = Clip->text();
+        auto pClip = QGuiApplication::clipboard();
+        QString strIn = pClip->text();
         QJsonDocument jDoc = QJsonDocument::fromJson(strIn.toUtf8());
         if(jDoc.isObject())
         {
@@ -513,7 +551,7 @@ public:
                 QJsonArray jKeys = jIn["AKKOKEYS"].toArray();
                 for(const QJsonValue &jValue : std::as_const(jKeys))
                 {
-                    QGraphicsKeyItem *itemKey = new QGraphicsKeyItem();
+                    auto itemKey = new QGraphicsKeyItem();
                     itemKey->fromJsonObject(jValue.toObject());
                     addItem(itemKey);
                 }
@@ -523,7 +561,7 @@ public:
 
     void setGap(int gap,bool horizontal=true)
     {
-        QList<QGraphicsItem*>items = selectedItems();
+        auto items = selectedItems();
         int count = items.count();
         if(count <= 1) return;
         QList <QGraphicsKeyItem*> tempArr;
@@ -574,6 +612,8 @@ public:
                 Item->setY(nPos);
                 nPos += gap + Item->h();
             }
+
+            emit itemChanged(Item);
         }
     }
 
@@ -619,7 +659,7 @@ protected:
 
         m_clkPt = event->scenePos();
 
-        QGraphicsItem *item = itemAt(event->scenePos(), QTransform());
+        auto item = itemAt(event->scenePos(), QTransform());
         m_pLastItem = item;
         if(!m_bClickMulit)
         {
@@ -787,7 +827,7 @@ public:
         QString name = strName.trimmed();
         if(!name.isEmpty())
         {
-            QList<QGraphicsItem*> items = m_scence->items();
+            auto items = m_scence->items();
             foreach (QGraphicsItem *item, items)
             {
                 if(auto tmp = dynamic_cast<QGraphicsKeyItem*>(item))
@@ -800,7 +840,7 @@ public:
 
         if(createIfNot)
         {
-            QGraphicsKeyItem *item = new QGraphicsKeyItem();
+            auto item = new QGraphicsKeyItem();
             if(name.isEmpty())
                 name = QString("item%1").arg(time(nullptr));
             item->setName(name);
@@ -815,7 +855,7 @@ public:
 
     void addText(const QString&text,const QString&strName="")
     {
-        QGraphicsKeyItem *item = getItem(strName,true);
+        auto item = getItem(strName,true);
         item->setText(text);
         item->setH(50);
         item->setFontSize(24);
@@ -823,13 +863,13 @@ public:
 
     void addImage(const QImage&image,const QString&strName="")
     {
-        QGraphicsKeyItem *item = getItem(strName,true);
+        auto item = getItem(strName,true);
         item->setImage(image);
     }
 
     void addLine(int len,bool horizone=true,const QString&strName="")
     {
-        QGraphicsKeyItem *item = getItem(strName,true);
+        auto item = getItem(strName,true);
 
         item->setName(strName);
         if(horizone)

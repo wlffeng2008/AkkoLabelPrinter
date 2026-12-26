@@ -11,6 +11,10 @@
 #include <QDir>
 #include <QFileDialog>
 #include <QFontDialog>
+#include <QMessageBox>
+#include <QWindow>
+#include <QMenu>
+#include <QAction>
 
 #include <DialogHidReview.h>
 
@@ -38,8 +42,8 @@ const KeyMapItem g_keyTable[] = {
     { "F11",          68,    87 },
     { "F12",          69,    88 },
     { "PtrSc",        70, 57436 },
-    { "ScrLk" ,       71,    70 },
-    { "Pause" ,       72,    69 },
+    { "ScrLk",        71,    70 },
+    { "Pause",        72,    69 },
 
     { "Calc",        146,     0 }, //多媒体键
     { "VOLx",        235,     0 },
@@ -105,7 +109,7 @@ const KeyMapItem g_keyTable[] = {
     { "L",            15,    38 },
     { "; :",          51,    39 },
     { "' \"",         52,    40 },
-    { "Enter",        40,    28 },
+    { "Return",       40,    28 },
     { "4",            92,    75 },
     { "5",            93,    76 },
     { "6",            94,    77 },
@@ -214,6 +218,7 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
             QGraphicsItem *pKey = (QGraphicsItem *)m_pModel->item(row,0)->data().toInt();
             if(auto key = dynamic_cast<QGraphicsKeyItem*>(pKey))
             {
+                UpdateRow(pKey);
                 QString strText = m_pModel->item(row,col)->text().trimmed();
                 int value = strText.toInt();
                 switch(col)
@@ -252,7 +257,7 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
         setWindowTitle(strTile);
     });
     connect(m_sence,&CustomScene::viewPosition,this,[=](const QPoint&point){
-        ui->lineEditCursor->setText(QString::asprintf("位置：%d,%d",point.x(),point.y()));
+        ui->lineEditCursor->setText(QString::asprintf("xy: %d,%d",point.x(),point.y()));
     });
     connect(m_sence,&CustomScene::itemChanged,this,[=](QGraphicsItem *item){
         updating = true;
@@ -264,7 +269,7 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
     connect(m_sence,&CustomScene::dragEnding,this,[=](){
         //ui->tableView->clearSelection();
         auto items = m_sence->selectedItems();
-        for(auto item:items)
+        for(auto item:std::as_const(items))
         {
             int count = m_pModel->rowCount();
             for(int i=0; i<count; i++)
@@ -314,6 +319,8 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
                 ui->spinBoxH->setValue(item->h());
                 ui->spinBoxRX->setValue(item->rx());
                 ui->spinBoxRY->setValue(item->ry());
+                ui->spinBoxRow->setValue(item->row());
+                ui->spinBoxCol->setValue(item->col());
                 ui->lineEditKeytext->setText(item->text());
             }
         }
@@ -365,6 +372,16 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
         if(updating) return;
         m_sence->SetValue(ui->spinBoxRY->value(),5);
     });
+    connect(ui->spinBoxRow,&QSpinBox::textChanged,this,[=](const QString & text){
+        Q_UNUSED(text)
+        if(updating) return;
+        m_sence->SetValue(ui->spinBoxRow->value(),6);
+    });
+    connect(ui->spinBoxCol,&QSpinBox::textChanged,this,[=](const QString & text){
+        Q_UNUSED(text)
+        if(updating) return;
+        m_sence->SetValue(ui->spinBoxCol->value(),7);
+    });
 
     connect(ui->spinBoxHGap,&QSpinBox::textChanged,this,[=](const QString & text){
         Q_UNUSED(text)
@@ -414,26 +431,27 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
 
     connect(ui->pushButtonAdd,&QPushButton::clicked,this,[=]{
         int index = ui->comboBoxKey->currentIndex();
-        QGraphicsKeyItem *NT0 = new QGraphicsKeyItem(g_keyTable[index].name);
+        auto NT0 = new QGraphicsKeyItem(g_keyTable[index].name);
         NT0->setHid(g_keyTable[index].hidUsageId);
         m_sence->addItem(NT0);
     });
 
     QTimer::singleShot(1000,this,[=]{ ui->pushButtonReset->click(); });
+
     connect(ui->pushButtonReset,&QPushButton::clicked,this,[=]{
         m_sence->clear();
         QGraphicsKeyItem *NT0 = nullptr;
-        float scale = 0.4 ;
+        float scale = 0.4;
         int nGapX = 20 * scale;
         int nGapY = 20 * scale;
-        int nKW = 100 * scale;
-        int nKY = 100 * scale;
+        int nKW   = 100 * scale;
+        int nKY   = 100 * scale;
         int nGrpGapX=30 * scale;
 
         int hidIndex=0;
 
-        int nPosX = 20 ;
-        int nPosY = 20 ;
+        int nPosX = 20;
+        int nPosY = 20;
         int nBaseRx =0;
         QStringList strKeys = QString("Esc,F1,F2,F3,F4,F5,F6,F7,F8,F9,F10,F11,F12,PtrSc,ScrLk,Pause,Calc,Vx,V-,V+").split(',');
         int count = strKeys.count();
@@ -442,6 +460,7 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
             NT0 = new QGraphicsKeyItem(strKeys[i]);
             NT0->setPos(nPosX,nPosY);
             NT0->setSize(nKW,nKY);
+            NT0->setRow(0);
             m_sence->addItem(NT0);
             if(i == 12) nBaseRx = NT0->rx();
             nPosX += NT0->w() + nGapX;
@@ -454,13 +473,14 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
 
         nPosX  = 20;
         nPosY += nKY+nGapY+5;
-        strKeys = QString("~\n`,!\n1,@\n2,#\n3,$\n4,%\n5,^\n6,&\n7,*\n8,(\n9,)\n0,-\n_,+\n=,BackSpace,Ins,Home,PgUp,Num,/,*,-").split(',');
+        strKeys = QString("~\n`,!\n1,@\n2,#\n3,$\n4,%\n5,^\n6,&\n7,*\n8,(\n9,)\n0,-\n_,+\n=,BackSpace,Insert,Home,PgUp,Num\nLock,/,*,-").split(',');
         count = strKeys.count();
         for(int i=0; i<count; i++)
         {
             NT0 = new QGraphicsKeyItem(strKeys[i]);
             NT0->setPos(nPosX,nPosY);
             NT0->setSize(nKW,nKY);
+            NT0->setRow(1);
             m_sence->addItem(NT0);
             if(i==13){ NT0->setW((nKW+nGapX)*1.95); NT0->setRX(nBaseRx);}
             nPosX += NT0->w() + nGapX;
@@ -471,13 +491,14 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
 
         nPosX=20;
         nPosY += nKY+nGapY;
-        strKeys = QString("Tab,Q,W,E,R,T,Y,U,I,O,P,{\n[,}\n],|\n\\,Del,End,PnDn,7\nHome,8\n↑,9\nPgUp,+").split(',');
+        strKeys = QString("Tab,Q,W,E,R,T,Y,U,I,O,P,{\n[,}\n],|\n\\,Delete,End,PnDn,7\nHome,8\n↑,9\nPgUp,+").split(',');
         count = strKeys.count();
         for(int i=0; i<count; i++)
         {
             NT0 = new QGraphicsKeyItem(strKeys[i]);
             NT0->setPos(nPosX,nPosY);
             NT0->setSize(nKW,nKY);
+            NT0->setRow(2);
             m_sence->addItem(NT0);
             if(i==0)  NT0->setW((nKW+nGapX)*1.30);
             if(i==13) {NT0->setW((nKW+nGapX)*1.50);NT0->setRX(nBaseRx);}
@@ -497,6 +518,7 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
             NT0 = new QGraphicsKeyItem(strKeys[i]);
             NT0->setPos(nPosX,nPosY);
             NT0->setSize(nKW,nKY);
+            NT0->setRow(3);
             m_sence->addItem(NT0);
             if(i==0)  NT0->setW((nKW+nGapX)*1.50);
             if(i==12){ NT0->setW((nKW+nGapX)*2.30);NT0->setRX(nBaseRx);}
@@ -509,13 +531,14 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
 
         nPosX  = 20;
         nPosY+= nKY+nGapY;
-        strKeys = QString("Shift,Z,X,C,V,B,N,M,<\n，,>\n.,?\n/,Shift,↑,1\nEnd,2\n↓,3\nPgDn,Enter").split(',');
+        strKeys = QString("L-Shift,Z,X,C,V,B,N,M,<\n，,>\n.,?\n/,R-Shift,↑,1\nEnd,2\n↓,3\nPgDn,Enter").split(',');
         count = strKeys.count();
         for(int i=0; i<count; i++)
         {
             NT0 = new QGraphicsKeyItem(strKeys[i]);
             NT0->setPos(nPosX,nPosY);
             NT0->setSize(nKW,nKY);
+            NT0->setRow(4);
             m_sence->addItem(NT0);
             if(i==0)  NT0->setW((nKW+nGapX)*2.00);
             if(i==11) {NT0->setW((nKW+nGapX)*2.80);NT0->setRX(nBaseRx);}
@@ -531,13 +554,14 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
 
         nPosX  = 20;
         nPosY+= nKY+nGapY;
-        strKeys = QString("Ctrl,Win,Alt,Space,Alt,Win,Fn,Ctrl,←,↓,→,0\nIns,Del").split(',');
+        strKeys = QString("L-Ctrl,L-Win,L-Alt,Space,R-Alt,R-Win,Fn,R-Ctrl,←,↓,→,0\nInsert,Delete").split(',');
         count = strKeys.count();
         for(int i=0; i<count; i++)
         {
             NT0 = new QGraphicsKeyItem(strKeys[i]);
             NT0->setPos(nPosX,nPosY);
-            NT0->setSize(nKW,nKY);
+            NT0->setSize(nKW,nKY);            
+            NT0->setRow(5);
             m_sence->addItem(NT0);
             if(i<=7 )  NT0->setW(nKW*1.50);
             if(i==3 )  NT0->setW((nKW+nGapX)*5.00);
@@ -549,13 +573,11 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
             NT0->setHid(g_keyTable[hidIndex++].hidUsageId);
         }
 
-        // qDebug() << m_sence->items().size() << hidIndex;
-
         m_sence->scenceReset();
     });
 
     connect(m_sence,&CustomScene::scenceReset,this,[=]{
-        updating=true;
+        updating = true;
         pDele0->resetText();
         pDele1->resetText();
         pDele2->resetText();
@@ -567,19 +589,20 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
         m_pModel->removeRows(0,m_pModel->rowCount());
         ui->checkBoxLock->setChecked(false);
         ui->checkBoxRound->setChecked(m_sence->isVolRoundButton());
-        QList<QGraphicsItem*> items = m_sence->items();
-        for(int i=items.count()-1; i>=0; i--)
-        {
+        auto items = m_sence->items();
+        for(int i=items.count()-1; i >= 0; i--)
             UpdateRow(items[i]);
-        }
-        updating=false;
+        // foreach (auto item, items) {
+        //     UpdateRow(item);
+        // }
+        updating = false;
     });
 
     {
         m_pModel2 = new QStandardItemModel(this);
         m_pModel2->setHorizontalHeaderLabels(QString("文件名,按键数量,时间").split(','));
         ui->tableView2->setModel(m_pModel2);
-        QHeaderView *pHeader = ui->tableView2->horizontalHeader();
+        auto pHeader = ui->tableView2->horizontalHeader();
         pHeader->setDefaultAlignment(Qt::AlignLeft|Qt::AlignVCenter);
         pHeader->setSectionResizeMode(QHeaderView::Stretch);
 
@@ -605,10 +628,12 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
 
         connect(ui->pushButtonSave,&QPushButton::clicked,this,[=]{
             QString strFile = ui->lineEditJsonFile->text().trimmed();
-            if(!strFile.contains(':'))
-               strFile = strPath + strFile;
             if(!strFile.isEmpty())
+            {
+                if(!strFile.contains(':'))
+                    strFile = strPath + strFile;
                 m_sence->SaveToJson(strFile);
+            }
             {
                 m_curFile = -1;
                 m_pModel2->removeRows(0,m_pModel2->rowCount());
@@ -632,7 +657,42 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
                 }
             }
         });
-        connect(ui->pushButtonLoad,&QPushButton::clicked,this,[=]{
+
+        QMenu *pSubMenu = new QMenu(this);
+        QAction *saveAction = new QAction("Sava As ...", this);
+        QAction *loadAction = new QAction("Load ...", this);
+        QAction *renameAction = new QAction("Rename ...", this);
+        QAction *copy0Action = new QAction("Copy Layout", this);
+        QAction *copy1Action = new QAction("Copy Keys", this);
+        QAction *pasteAction = new QAction("Paste Keys", this);
+        QAction *deleteAction = new QAction("Delete File", this);
+        pSubMenu->addAction(saveAction);
+        pSubMenu->addAction(loadAction);
+        pSubMenu->addSeparator();
+        pSubMenu->addAction(copy0Action);
+        pSubMenu->addAction(copy1Action);
+        pSubMenu->addAction(pasteAction);
+        pSubMenu->addSeparator();
+        pSubMenu->addAction(renameAction);
+        pSubMenu->addAction(deleteAction);
+
+        connect(saveAction, &QAction::triggered, this, [=]{
+            QString strFile = QFileDialog::getSaveFileName(
+                this,
+                tr("选择布局文件"),
+                "keyboard-layout-1234.json",
+                tr("布局文件(*.json);;所有文件(*.*)")
+                );
+
+            if (!strFile.isEmpty())
+            {
+                QFile newFile(strFile);
+                newFile.open(QIODevice::WriteOnly);
+                newFile.write(m_sence->toJson());
+            }
+        });
+
+        connect(loadAction, &QAction::triggered, this, [=]{
             QString strJson = QFileDialog::getOpenFileName(
                 this,
                 tr("选择布局文件"),
@@ -646,14 +706,61 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
                 m_sence->LoadFromJson(strJson);
             }
         });
-        connect(ui->pushButtonCopy,&QPushButton::clicked,this,[=]{
+        connect(copy0Action, &QAction::triggered, this, [=]{
             m_sence->CopyJson();
+            QMessageBox::information(this,"提示","键盘布局JSON格式数据已复制!");
         });
-        connect(ui->pushButtonCopyKey,&QPushButton::clicked,this,[=]{
+        connect(copy1Action, &QAction::triggered, this, [=]{
             m_sence->CopyKey();
         });
-        connect(ui->pushButtonPasteKey,&QPushButton::clicked,this,[=]{
+        connect(pasteAction, &QAction::triggered, this, [=]{
             m_sence->PasteKey();
+        });
+        connect(renameAction, &QAction::triggered, this, [=]{
+            QString strFile = ui->lineEditJsonFile->text().trimmed();
+            if(!strFile.isEmpty())
+            {
+                if(!strFile.contains(':'))
+                    strFile = strPath + strFile;
+                QFile delFile(strFile);
+                if(delFile.exists())
+                {
+                    QString strNewFile = QFileDialog::getSaveFileName(
+                        this,
+                        tr("选择布局文件"),
+                        "keyboard-layout-ABCD.json",
+                        tr("布局文件(*.json);;所有文件(*.*)")
+                        );
+
+                    if (!strNewFile.isEmpty())
+                    {
+                        if(delFile.rename(strNewFile))
+                        {
+                            ui->lineEditJsonFile->setText(strNewFile);
+                            ui->pushButtonSave->click();
+                        }
+                        else
+                        {
+                            QMessageBox::critical(this,"提示","文件重命名失败!");
+                        }
+                    }
+                }
+            }
+        });
+
+        connect(deleteAction, &QAction::triggered, this, [=]{
+            if(QMessageBox::question(this,"提示","确定要删除此Layout吗？") != QMessageBox::Yes) return;
+            m_sence->DeleteJson();
+            ui->lineEditJsonFile->clear();
+            ui->pushButtonSave->click();
+        });
+
+        connect(ui->pushButtonMore,&QPushButton::clicked,this,[=]{
+            QRect rect = pSubMenu->geometry();
+            QPoint pos = ui->pushButtonMore->mapToGlobal(QPoint(0,0));
+            pSubMenu->setGeometry(QRect(pos.x(),pos.y()+22,rect.width(),200));
+            pSubMenu->adjustSize();
+            pSubMenu->show();
         });
 
         connect(ui->checkBoxRound,&QCheckBox::clicked,this,[=](bool checked){
@@ -708,6 +815,14 @@ DialogKeyboard::DialogKeyboard(QWidget *parent)
     QTimer::singleShot(200,this,[=]{
        ui->frameEdit->setFixedWidth(550);
     });
+    connect(ui->checkBoxOntop,&QCheckBox::toggled,this,[=](bool checked){
+        QWindow *pWin = windowHandle();
+        if(checked)
+            pWin->setFlags(pWin->flags() | Qt::WindowStaysOnTopHint);
+        else
+            pWin->setFlags(pWin->flags() & ~Qt::WindowStaysOnTopHint);
+        show();
+    });
 }
 
 void DialogKeyboard::UpdateRow(QGraphicsItem *item)
@@ -729,21 +844,21 @@ void DialogKeyboard::UpdateRow(QGraphicsItem *item)
                 m_pModel->item(i,5)->setText(QString("%1").arg(itemKey->h()));
                 m_pModel->item(i,6)->setText(QString("%1").arg(itemKey->rx()));
                 m_pModel->item(i,7)->setText(QString("%1").arg(itemKey->ry()));
-                m_pModel->item(i,8)->setText(QString("%1").arg(itemKey->zValue()));
+                m_pModel->item(i,8)->setText(QString::asprintf("%03d",(int)itemKey->zValue()));
                 updating=false;
                 return;
             }
         }
 
-        QStandardItem *item0=new QStandardItem(itemKey->text());
-        QStandardItem *item1=new QStandardItem(QString("%1").arg(itemKey->hid()));
-        QStandardItem *item2=new QStandardItem(QString("%1").arg(itemKey->x()));
-        QStandardItem *item3=new QStandardItem(QString("%1").arg(itemKey->y()));
-        QStandardItem *item4=new QStandardItem(QString("%1").arg(itemKey->w()));
-        QStandardItem *item5=new QStandardItem(QString("%1").arg(itemKey->h()));
-        QStandardItem *item6=new QStandardItem(QString("%1").arg(itemKey->rx()));
-        QStandardItem *item7=new QStandardItem(QString("%1").arg(itemKey->ry()));
-        QStandardItem *item8=new QStandardItem(QString("%1").arg(itemKey->zValue()));
+        auto item0=new QStandardItem(itemKey->text());
+        auto item1=new QStandardItem(QString("%1").arg(itemKey->hid()));
+        auto item2=new QStandardItem(QString("%1").arg(itemKey->x()));
+        auto item3=new QStandardItem(QString("%1").arg(itemKey->y()));
+        auto item4=new QStandardItem(QString("%1").arg(itemKey->w()));
+        auto item5=new QStandardItem(QString("%1").arg(itemKey->h()));
+        auto item6=new QStandardItem(QString("%1").arg(itemKey->rx()));
+        auto item7=new QStandardItem(QString("%1").arg(itemKey->ry()));
+        auto item8=new QStandardItem(QString("%1").arg(itemKey->zValue()));
         QFont font = this->font();
         font.setFamily("微软雅黑");
         font.setPixelSize(14);

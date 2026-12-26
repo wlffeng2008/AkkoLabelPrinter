@@ -471,10 +471,10 @@ public:
 
     void setFontSize(int size){ m_font.setPixelSize(size); resize(); }
     int  fontSize(){ return m_font.pixelSize(); resize(); }
-    bool bold(){ m_font.bold(); }
+    bool bold(){ return m_font.bold(); }
     void setBold(bool bold){ m_font.setBold(bold); resize(); }
     QFont font(){ return m_font; }
-    void setFont(const QFont&font){ m_font=font; resize(); }
+    void setFont(const QFont&font){ m_font = font; resize(); }
 
     void resize(){
         if(m_type == 0 && m_hid == -1)
@@ -503,6 +503,8 @@ public:
     void setY(int y){ this->setPos(pos().x(),y); }
     void setW(int w){ setSize(w,m_nH); }
     void setH(int h){ setSize(m_nW,h); }
+    void setRow(int row){ m_row = row;};
+    void setCol(int col){ m_col = col;};
     int rx(){ return (x() + w()); }
     int ry(){ return (y() + h()); }
     void setRX(int rx){ setW(rx - x()); }
